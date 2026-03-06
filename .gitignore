@@ -1,4 +1,5 @@
 # Node.js
+
 node_modules/
 npm-debug.log*
 yarn-debug.log*
@@ -11,7 +12,7 @@ yarn-error.log*
 # Logs
 *.log
 
-# OS generated files
+# OS files
 .DS_Store
 Thumbs.db
 
@@ -22,7 +23,6 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
-
 
 # Oracle / DB configs
 *.db
