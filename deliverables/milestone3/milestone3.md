@@ -25,22 +25,20 @@
 
 ---
 
-## Summary
-
 # Project Summary
 
 Our project is a collaboration and workflow management database for small content creation teams. It tracks projects, content items, assigned tasks, revisions, comments, assets, and publishing records in a unified system. The database helps teams manage responsibilities, monitor progress, and identify the most up-to-date version of each content item.
 ---
 
-## Timeline
-
-# Milestone 3 Timeline and Task Breakdown
+# Timeline
 
 ## Overview
 
 Our team will implement a GUI-based content creation workflow management system using the course-supported JavaScript + Oracle stack. The final project will support managing projects, creators, content items, tasks, revisions, comments, assets, and publishing records through a frontend interface connected to backend API endpoints and Oracle queries. 
 
 To keep the work balanced and realistic, we will use an end-to-end division approach: each member will take ownership of one major functional module and will be responsible for the corresponding frontend components, backend endpoints, SQL integration, testing, and documentation for that module. Shared setup, demo preparation, and repository maintenance will be completed by all members.
+
+The detailed backend API plan for this milestone is documented in `api.md`. Please refer to that file for the planned endpoint groups, query mapping, validation approach, and phased implementation order that this timeline follows.
 
 ## Planned Functional Scope
 
@@ -72,137 +70,40 @@ The implementation will focus on the following core project features:
    - Ensure the database can be recreated reliably for testing and demo purposes
 
 ## Timeline
+### March 7 to April 10, 2026
 
-### Week 1: Environment Setup and Database Preparation
-**Goal:** Make sure all team members can run the sample project and the database can be initialized reliably.
+The schedule below is organized around the API phases described in `api.md`, so each implementation block can be traced to a concrete set of planned endpoints and required SQL query categories.
 
-- Copy the sample project into the team repository
-- Run the sample project on each team member’s computer
-- Verify understanding of project structure (frontend files, backend files, SQL execution location)
-- Prepare and test the SQL setup script:
-  - combine DDL from Milestone 2
-  - add INSERT statements with at least 5 tuples per table
-  - verify the script runs without foreign key / constraint issues
-- Add Milestone 1 and Milestone 2 deliverables to the repository
-- Create Milestone 3 repository structure and initial documentation files
-- Confirm that each group member has made at least one visible commit from their UBC GitHub account
+| Window | Concrete Deliverables | Assigned Member |
+| --- | --- | --- |
+| Mar 7 - Mar 10 | Backend foundation pass: keep `GET /check-db-connection`, define `/api/...` route structure, shared `{ success, data, error }` response format, and service-layer naming aligned with the API plan. | Leo Liu |
+| Mar 7 - Mar 10 | SQL and data readiness pass: verify `sql/init_schema_seed.sql` reruns cleanly, check constraints needed for task insert/update/delete, and identify any missing seed coverage for milestone queries. | Fengwei Huang |
+| Mar 7 - Mar 10 | Frontend skeleton pass: replace demo navigation assumptions, add page/section structure for projects, tasks, reports, and query-driven forms. | Matt Zhang |
+| Mar 11 - Mar 15 | Implement Phase 1 read APIs: projects, project content, content detail, tasks with filters, joined task view, revision history, comment history, assets, and publish-record browsing. | Leo Liu |
+| Mar 11 - Mar 15 | Validate read-query outputs against schema and rubric expectations, especially task ordering, join usefulness, and seeded examples for comments/assets/publish records. | Fengwei Huang |
+| Mar 11 - Mar 15 | Wire frontend read views to Phase 1 APIs with user-friendly result tables and loading/error states. | Matt Zhang |
+| Mar 16 - Mar 21 | Implement Phase 2 mutation APIs: `POST /api/tasks`, `PATCH /api/tasks/:taskId`, and preferred cascade delete endpoint. Include bind variables, commit behavior, and readable FK/UNIQUE errors. | Leo Liu |
+| Mar 16 - Mar 21 | Confirm milestone-query fit for insert, update, and delete; test cascade behavior and add or adjust seed tuples if some cases are too trivial. | Fengwei Huang |
+| Mar 16 - Mar 21 | Build frontend forms for insert/update/delete with selectable tuples, validation feedback, and visible success/failure notifications. | Matt Zhang |
+| Mar 22 - Mar 26 | Implement selection, join, and projection query support completely, including AND/OR filter logic and validated column allowlists for projection. | Leo Liu |
+| Mar 22 - Mar 26 | Review the six runtime-input queries together to ensure none is a subset of another and that the SQL, not the client, performs filtering, projection, and ordering. | Fengwei Huang |
+| Mar 22 - Mar 26 | Finish GUI flows for selection/projection/join, including clause builders, column pickers, and ordered result presentation. | Matt Zhang |
+| Mar 27 - Mar 31 | Implement Phase 4 report APIs for GROUP BY, HAVING, nested aggregation, and division, using fixed SQL over live data. | Leo Liu |
+| Mar 27 - Mar 31 | Validate report outputs for non-triviality, ensure division query semantics are defensible, and prepare the final mapping from rubric category to endpoint/query file. | Fengwei Huang |
+| Mar 27 - Mar 31 | Add report pages/actions in the frontend and ensure advanced-query results are understandable without SQL knowledge. | Matt Zhang |
+| Apr 1 - Apr 3 | Integration pass: remove remaining `DEMOTABLE` references, perform end-to-end testing across backend/frontend/SQL setup, and fix mismatches between GUI assumptions and API responses. | All members |
+| Apr 1 - Apr 3 | Milestone 4 artifact preparation: query inventory, schema-change summary, relation snapshots, query SQL for advanced reports, and file/line-number references. | Fengwei Huang |
+| Apr 1 - Apr 3 | Demo runbook preparation: SQL reset procedure, ordered walkthrough of the 10 queries, and alternate input cases for TA-driven testing. | Leo Liu |
+| Apr 1 - Apr 3 | Final GUI polish: wording, layout cleanup, error clarity, and form defaults that support a smooth live demo. | Matt Zhang |
+| Apr 4 | Milestone 4 finalization: submit cover page, runnable SQL script, and final PDF; freeze the code used for demo. | All members |
+| Apr 5 | Submit Milestone 6 (individual/peer evaluation). | Each member individually |
+| Apr 6 - Apr 9 | Milestone 5 rehearsal using frozen code only: timed walkthrough, SQL reset drill, technical Q&A practice, and verification that all 10 queries still behave as documented. | All members |
+| Apr 10 | Milestone 5 demo submission/presentation. | All members |
 
-### Week 2: Core Module Implementation
-**Goal:** Build the first end-to-end functional modules and establish the frontend-backend-database workflow.
-
-- Implement Project / Content module
-  - frontend list / display components
-  - backend routes for retrieving and creating records
-  - Oracle SQL integration and validation
-- Implement Task module
-  - task viewing and insertion interface
-  - backend endpoints for task retrieval and task update
-  - task ordering and task status logic
-- Connect frontend forms and result tables to backend endpoints
-- Perform initial testing for insert / update style operations
-- Record any schema or attribute naming adjustments needed for implementation consistency
-
-### Week 3: Secondary Module Implementation and Integration
-**Goal:** Extend the system to remaining major workflow features and improve usability.
-
-- Implement Revision / Comment module
-  - revision history display
-  - comment display and insertion
-  - resolved flag update flow
-- Implement Asset / PublishRecord support
-  - display assets and content-asset usage
-  - display publishing records for content
-- Improve user feedback and validation
-  - invalid input handling
-  - duplicate / missing foreign key situations
-  - success / failure notifications
-- Continue integration testing across frontend, backend, and Oracle
-- Verify that all module-specific code is committed incrementally
-
-### Week 4: Demo Readiness and Final Cleanup
-**Goal:** Prepare for Milestone 4/5 implementation and ensure that all members can confidently explain and demo the system.
-
-- Debug integration issues between modules
-- Refine GUI layout and improve clarity for non-technical users
-- Confirm that all required project functionality is mapped to future milestone deliverables
-- Prepare internal demo flow:
-  - how to reset the database
-  - how to run the sample project
-  - how to verify database changes
-  - how each member will explain their code
-- Rehearse:
-  - making a commit
-  - identifying frontend/backend/SQL locations
-  - making a small frontend change and verifying it
-- Finalize Milestone 3 documentation, including AI acknowledgment
-
-## Task Breakdown and Assignment
-
-### Fengwei Huang
-**Primary ownership: Database setup, integration infrastructure, and asset/publishing support**
-
-Tasks:
-- Prepare `sql/init_schema_seed.sql` by combining DDL and seed data
-- Ensure every relation has at least 5 tuples and that inserted tuples are useful for demo scenarios
-- Test SQL setup execution and resolve foreign key / constraint ordering issues
-- Support Oracle connection verification in the sample project
-- Implement backend/database integration for Asset, Content-Asset usage, and PublishRecord related functionality
-- Prepare database reset / verification steps for future demo use
-- Help verify that the final repository structure and SQL artifacts are complete
-
-Expected outputs:
-- Runnable SQL setup file
-- Verified database initialization workflow
-- Asset / publishing related integration code
-- Database demo support notes
-
-### Matt
-**Primary ownership: Project / Content module**
-
-Tasks:
-- Implement frontend pages/components for viewing projects and content items
-- Build input forms or UI controls needed for creating / browsing project and content data
-- Implement corresponding backend endpoints for Project and Content retrieval/insertion
-- Connect frontend pages to backend API calls
-- Test end-to-end behavior for project/content related operations
-- Help refine GUI structure and usability
-
-Expected outputs:
-- Project/content frontend pages
-- Related backend routes
-- Verified end-to-end project/content workflow
-
-### Leo
-**Primary ownership: Task / Revision / Comment module**
-
-Tasks:
-- Implement frontend pages/components for task viewing and management
-- Implement revision history and comment display UI
-- Build backend endpoints for Task, Revision, and ContentComment related operations
-- Support updating task status and comment resolved flag
-- Validate task/revision/comment query correctness against Oracle
-- Help prepare example workflows for future demo use
-
-Expected outputs:
-- Task/revision/comment frontend pages
-- Related backend routes
-- Verified end-to-end task/revision/comment workflow
-
-### Shared Responsibilities (All Members)
-The following tasks will be completed by all team members:
-- Run the sample project individually on their own computers
-- Understand the project structure well enough to answer mentor questions during the meeting
-- Make at least one commit to the repository using the UBC GitHub account
-- Participate equally in Milestone 3 meeting discussion
-- Review Milestone 3 deliverables before submission
-- Confirm and document AI tool usage status
-
-## Workload Balance
+## Workload Distribution
 
 We intend the project work to be divided approximately equally across the three group members. Although responsibilities are grouped by module ownership, all members will assist with integration, testing, debugging, meeting preparation, and final review to ensure balanced contribution and shared understanding of the project.
 ---
-
-## AI Acknowledgment
 
 # AI Acknowledgment
 
