@@ -55,7 +55,7 @@ while [ $PORT -le $MAX_PORT ]; do
         kill $TEMP_PID
 
         # Replace the bash process with the Node process
-        exec node server.js
+        exec node backend/server.js
         break
     fi
     
@@ -68,4 +68,3 @@ if [ $PORT -gt $MAX_PORT ]; then
     echo "No available port found between $START and $MAX_PORT"
     exit 1
 fi
-

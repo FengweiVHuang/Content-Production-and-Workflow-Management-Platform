@@ -1,7 +1,8 @@
 const oracledb = require('oracledb');
-const loadEnvFile = require('./utils/envUtil');
+const path = require('path');
+const loadEnvFile = require('../utils/envUtil');
 
-const envVariables = loadEnvFile('./.env');
+const envVariables = loadEnvFile(path.resolve(__dirname, '../../.env'));
 
 // Database configuration setup. Ensure your .env file has the required database credentials.
 const dbConfig = {

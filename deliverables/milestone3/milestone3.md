@@ -142,7 +142,7 @@ The implementation will focus on the following core project features:
 **Primary ownership: Database setup, integration infrastructure, and asset/publishing support**
 
 Tasks:
-- Prepare `sql/setup_m3.sql` by combining DDL and seed data
+- Prepare `sql/init_schema_seed.sql` by combining DDL and seed data
 - Ensure every relation has at least 5 tuples and that inserted tuples are useful for demo scenarios
 - Test SQL setup execution and resolve foreign key / constraint ordering issues
 - Support Oracle connection verification in the sample project

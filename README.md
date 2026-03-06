@@ -46,3 +46,9 @@ Execute the remote start script:
 ```bash
 ./remote-start.sh
 ```
+
+Or start directly from the project root:
+
+```bash
+node backend/server.js
+```

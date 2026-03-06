@@ -1,5 +1,5 @@
--- Milestone 3 SQL Setup File
--- Contains DDL and seed data for the project database
+-- Project Database Initialization Script
+-- Contains schema DDL and seed data for the project database
 
 -- =========================================
 -- DROP TABLES

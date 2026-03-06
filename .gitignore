@@ -1,5 +1,4 @@
 # Node.js
-
 node_modules/
 npm-debug.log*
 yarn-debug.log*
@@ -27,3 +26,6 @@ Thumbs.db
 # Oracle / DB configs
 *.db
 *.sqlite
+
+# Local files
+definition/
