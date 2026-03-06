@@ -1,54 +1,62 @@
-# Node Project Setup
+# CPSC 304 Project (Group 79)
 
-Please refer to the [sample project setup instructions here](https://www.students.cs.ubc.ca/~cs-304/resources/javascript-oracle-resources/node-setup.html#remote-deploy-item) for more in-depth instructions.
+Collaboration and workflow management system for small content-creation teams.  
+The database tracks projects, content items, tasks, revisions, comments, assets, and publishing records.
 
-## Prerequisites
+## Repository Structure
 
-- Access to UBC CS undergrad server
-
-## Setup Instructions (Remote)
-
-### 1. Create Environment File
-
-Create a `.env` file in the root directory of the project with the following contents:
-
+```text
+backend/      Express + Oracle backend
+frontend/     Static frontend files
+sql/          Database initialization scripts
+deliverables/ Milestone submissions
+scripts/      Remote/local helper scripts (mac + win)
 ```
-# TODO: Edit the values below this line according to the given placeholders
-# Replace 'ora_YOUR-CWL-USERNAME' with "ora_" (no quotation marks) followed by your CWL username.
+
+## Tech Stack
+
+- Node.js + Express
+- Oracle Database (`oracledb` driver)
+- HTML/CSS/JavaScript frontend
+
+## Environment Setup
+
+Create `.env` at project root:
+
+```env
 ORACLE_USER=ora_YOUR-CWL-USERNAME
-# Replace 'YOUR-STUDENT-NUMBER' with your actual student number.
 ORACLE_PASS=aYOUR-STUDENT-NUMBER
-
-
-#Adjust the PORT if needed (e.g., if you encounter a "port already occupied" error)
 PORT=65535
-
-# -------------- The three lines below should be left unaltered --------------
 ORACLE_HOST=dbhost.students.cs.ubc.ca
 ORACLE_PORT=1522
 ORACLE_DBNAME=stu
-
 ```
 
-### 2. Configure Team Number
-**Only perform this step if you want to run the project on the remote servers**
+## Database Initialization
 
-Open the `remote-start.sh` script and set your team number:
+Use the project SQL initialization file:
+
+- `sql/init_schema_seed.sql`
+
+This script drops/recreates schema objects and seeds demo data.
+
+## Run the App
+
+From project root:
 
 ```bash
-TEAM_NUMBER=... # Replace ... with your actual team number here
+npm install
+npm start
 ```
 
-### 3. Run the Application
-
-Execute the remote start script:
-
-```bash
-./remote-start.sh
-```
-
-Or start directly from the project root:
+Equivalent direct command:
 
 ```bash
 node backend/server.js
 ```
+
+For UBC remote deployment/tunneling, use:
+
+- `./remote-start.sh`
+- `./scripts/mac/db-tunnel.sh` and `./scripts/mac/server-tunnel.sh`
+- Windows equivalents under `scripts/win/`
