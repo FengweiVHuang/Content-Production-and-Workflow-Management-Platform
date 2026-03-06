@@ -38,7 +38,7 @@ Our team will implement a GUI-based content creation workflow management system 
 
 To keep the work balanced and realistic, we will use an end-to-end division approach: each member will take ownership of one major functional module and will be responsible for the corresponding frontend components, backend endpoints, SQL integration, testing, and documentation for that module. Shared setup, demo preparation, and repository maintenance will be completed by all members.
 
-The detailed backend API plan for this milestone is documented in [API plan](api.md). Please refer to that file for the planned endpoint groups, query mapping, and validation approach. The timeline below assigns those APIs and their related GUI/query work in an end-to-end feature ownership manner.
+The detailed backend API plan for this milestone is documented in [api.md](api.md). Please refer to that file for the planned endpoint groups, query mapping, and validation approach. The timeline below assigns those APIs and their related GUI/query work in an end-to-end feature ownership manner.
 
 ## Planned Functional Scope
 
