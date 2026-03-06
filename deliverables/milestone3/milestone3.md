@@ -25,14 +25,10 @@
 
 ---
 
-## Summary
-
 # Project Summary
 
 Our project is a collaboration and workflow management database for small content creation teams. It tracks projects, content items, assigned tasks, revisions, comments, assets, and publishing records in a unified system. The database helps teams manage responsibilities, monitor progress, and identify the most up-to-date version of each content item.
 ---
-
-## Timeline
 
 # Milestone 3 Timeline and Task Breakdown
 
@@ -202,7 +198,6 @@ The following tasks will be completed by all team members:
 We intend the project work to be divided approximately equally across the three group members. Although responsibilities are grouped by module ownership, all members will assist with integration, testing, debugging, meeting preparation, and final review to ensure balanced contribution and shared understanding of the project.
 ---
 
-## AI Acknowledgment
 
 # AI Acknowledgment
 
