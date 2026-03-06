@@ -3,7 +3,7 @@
 ## Purpose
 This document summarizes the API surface we plan to implement for the content-creation workflow management system.
 
-The goal is define APIs that support the Milestone 4 and 5 SQL requirements while leaving room for small implementation changes during development.
+The goal is to define APIs that support the Milestone 4 and 5 SQL requirements while leaving room for small implementation changes during development.
 
 ## Current Backend Starting Point
 The current Express backend already provides:
@@ -122,12 +122,12 @@ We will implement the API in phases so that early progress remains useful even i
 - Validate numeric IDs and required fields before SQL execution.
 - Ensure referenced values exist when needed, especially for `content_id`, `creator_id`, `project_id`, and `task_status`.
 - Return readable messages for FK, UNIQUE, and CHECK constraint failures.
-- Ensure selection, projection, and join behavior is executed in SQL rather than simulated in the frontend.
+- Ensure selection, projection, and join behavior are executed in SQL rather than simulated in the frontend.
 
 ## Flexibility Notes
 This API plan is concrete enough to guide implementation, but some small details may still change during development:
-- some read endpoints may be merged or split if UI needs become clearer
-- the exact delete endpoint may use `Project` or `Content` depending on the best cascade-demo path
-- one or two report endpoints may be renamed as long as they still preserve the milestone query mapping
+- Some read endpoints may be merged or split if UI needs become clearer
+- The exact delete endpoint may use `Project` or `Content`, depending on the best cascade-demo path
+- One or two report endpoints may be renamed as long as they still preserve the milestone query mapping
 
 These changes would not alter the overall design direction or milestone coverage.
