@@ -7,7 +7,7 @@
   
  Date: `DATE`
   
- Group Number: 79 
+ Group Number: `79`
   
 | Name | Student Number | CS Alias (Userid) | Preferred E-mail Address |
 | --- | --- | --- | --- |

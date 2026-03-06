@@ -7,8 +7,8 @@ The database tracks projects, content items, tasks, revisions, comments, assets,
 
 ```text
 backend/      Express + Oracle backend
-frontend/     Static frontend files
-sql/          Database initialization scripts
+frontend/     Frontend files
+sql/          Database scripts
 deliverables/ Milestone submissions
 scripts/      Remote/local helper scripts (mac + win)
 ```
@@ -16,7 +16,7 @@ scripts/      Remote/local helper scripts (mac + win)
 ## Tech Stack
 
 - Node.js + Express
-- Oracle Database (`oracledb` driver)
+- Oracle Database
 - HTML/CSS/JavaScript frontend
 
 ## Environment Setup
