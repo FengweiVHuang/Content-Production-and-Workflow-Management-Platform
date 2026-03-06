@@ -1,7 +1,30 @@
 #!/bin/bash
 
-# Take input from the user
-read -p "Enter your remote Node starting port number: " destination_port
+# Change to the directory where the script is located
+cd "$(dirname "$0")"
+
+# Resolve project .env path
+ENV_FILE_PATH="../../.env"
+
+# Read destination port from .env if present
+destination_port="$(grep -E '^PORT=' "$ENV_FILE_PATH" 2>/dev/null | tail -n 1 | cut -d'=' -f2- | tr -d '[:space:]')"
+
+# Derive CWL from ORACLE_USER=ora_<cwl>
+oracle_user="$(grep -E '^ORACLE_USER=' "$ENV_FILE_PATH" 2>/dev/null | tail -n 1 | cut -d'=' -f2- | tr -d '[:space:]')"
+if [[ "$oracle_user" == ora_* ]]; then
+    cwl_name="${oracle_user#ora_}"
+fi
+
+# Fallback to interactive prompt if PORT is missing
+if [[ -z "$destination_port" ]]; then
+    read -p "Enter your remote Node starting port number: " destination_port
+fi
+
+# Validate port
+if ! [[ "$destination_port" =~ ^[0-9]+$ ]] || [ "$destination_port" -lt 1 ] || [ "$destination_port" -gt 65535 ]; then
+    echo "Invalid destination port: $destination_port"
+    exit 1
+fi
 
 # Define a range
 START=55001
@@ -37,7 +60,9 @@ echo "--------------------------------------------------------------------------
 
 echo "Building SSH tunnel using port $chosen_port..."
 
-read -p "Enter your CWL name: " cwl_name
+if [[ -z "$cwl_name" ]]; then
+    read -p "Enter your CWL name: " cwl_name
+fi
 
 # Build the SSH tunnel
 exec ssh -L $chosen_port:localhost:$destination_port $cwl_name@remote.students.cs.ubc.ca
