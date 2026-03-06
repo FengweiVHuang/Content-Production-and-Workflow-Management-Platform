@@ -1,0 +1,235 @@
+digraph erdiagram {
+    graph [
+        fontsize=12
+        // labelloc="t"
+        // labeljust="l"
+        fontname="Helvetica"
+        layout=neato
+        overlap=false
+        // repulsiveforce=0.7
+        sep="+6"
+        splines=true
+        pad=0
+    ]
+    node [fontname="Helvetica" fontsize=12 shape=box]
+    edge [fontname="Helvetica" fontsize=11]
+
+    # Entities
+    comment [label="ContentComment"]
+    revision [label="Revision" penwidth=2]
+    publish_record [label="PublishRecord"]
+    asset [label="Asset"]
+    content [label="Content"]
+    task [label="Task"]
+    project [label="Project"]
+    creator [label="Creator"]
+    role [label="ProjectRole"]
+    writer [label="Writer"]
+    producer [label="Producer"]
+    editor [label="Editor"]
+
+    # ISA triangle
+    isa [shape=triangle label="ISA\n(overlapping, partial)" orientation=0]
+
+    # Relationship diamonds
+    node [shape=diamond width=1 height=0.6 fontname="Helvetica" fontsize=11]
+    receives [label="receives"]
+    identified_by [label="identified_by" penwidth=2]
+    published_as [label="published_as"]
+    uses [label="uses"]
+    contains [label="contains"]
+    has_tasks [label="has_tasks"]
+    assigned_to [label="assigned_to"]
+    has_membership [label="has_membership"]
+    defines [label="defines" penwidth=2]
+    holds [label="holds"]
+
+    # Attribute nodes
+    node [shape=ellipse fontname="Helvetica" fontsize=11]
+
+    comment_id [label=<<u>comment_id</u>>]
+    created_at_comment [label="created_at"]
+    resolved_flag [label="resolved_flag"]
+    severity [label="severity"]
+    body_text [label="body_text"]
+    escalation_required [label="escalation_required"]
+
+    export_path [label="export_path"]
+    duration_sec [label="duration_sec"]
+    summary [label="summary"]
+    created_at_revision [label="created_at"]
+    rev_id [label=<
+        <TABLE BORDER="0" CELLBORDER="0" CELLPADDING="0">
+            <TR><TD><FONT>rev_id</FONT></TD></TR>
+            <TR><TD><FONT> - - - - - </FONT></TD></TR>
+        </TABLE>
+    >]
+
+    publish_time [label="publish_time"]
+    visibility [label="visibility"]
+    url [label="url"]
+    platform [label="platform"]
+    publish_id [label=<<u>publish_id</u>>]
+
+    asset_id [label=<<u>asset_id</u>>]
+    asset_type [label="asset_type"]
+    file_path [label="file_path"]
+    size_mb [label="size_mb"]
+    upload_time [label="upload_time"]
+    file_extension [label="file_extension"]
+    
+    start_time_attr [label="start_time"]
+    end_time_attr [label="end_time"]
+
+    content_id [label=<<u>content_id</u>>]
+    content_type [label="content_type"]
+    title_content [label="title"]
+    current_state [label="current_state"]
+    planned_publish_date [label="planned_publish_date"]
+
+    task_id [label=<<u>task_id</u>>]
+    task_name [label="task_name"]
+    task_status [label="task_status"]
+    due_date [label="due_date"]
+    priority [label="priority"]
+    status_rank [label="status_rank"]
+
+    project_id [label=<<u>project_id</u>>]
+    start_date [label="start_date"]
+    status_attr [label="status"]
+    description [label="description"]
+    title_project [label="title"]
+
+    creator_id [label=<<u>creator_id</u>>]
+    name_attr [label="name"]
+    timezone [label="timezone"]
+    email [label="email"]
+    join_date [label="join_date"]
+
+    role_id [label=<<u>role_id</u>>]
+    role_name [label="role_name"]
+    skill_level_required [label="skill_level_required"]
+    responsibilities [label="responsibilities"]
+
+    writing_style [label="writing_style"]
+    research_strength [label="research_strength"]
+    language [label="language"]
+
+    approval_level [label="approval_level"]
+    budget_limit [label="budget_limit"]
+    meeting_freq [label="meeting_freq"]
+
+    software_pref [label="software_pref"]
+    render_capability [label="render_capability"]
+    max_projects [label="max_projects"]
+
+    # Attribute edges
+    node [shape=box]
+    edge [arrowhead=none]
+    comment -> comment_id
+    comment -> created_at_comment
+    comment -> resolved_flag
+    comment -> severity
+    comment -> body_text
+    comment -> escalation_required
+
+    revision -> export_path
+    revision -> duration_sec
+    revision -> summary
+    revision -> created_at_revision
+    revision -> rev_id
+
+    publish_record -> publish_time
+    publish_record -> visibility
+    publish_record -> url
+    publish_record -> platform
+    publish_record -> publish_id
+
+    asset -> asset_id
+    asset -> asset_type
+    asset -> file_path
+    asset -> size_mb
+    asset -> upload_time
+    asset -> file_extension
+    
+    uses -> start_time_attr
+    uses -> end_time_attr
+    content -> content_id
+    content -> content_type
+    content -> title_content
+    content -> current_state
+    content -> planned_publish_date
+
+    task -> task_id
+    task -> task_name
+    task -> task_status
+    task -> due_date
+    task -> priority
+    task -> status_rank
+
+    project -> project_id
+    project -> start_date
+    project -> status_attr
+    project -> description
+    project -> title_project
+
+    creator -> creator_id
+    creator -> name_attr
+    creator -> timezone
+    creator -> email
+    creator -> join_date
+
+    role -> role_id
+    role -> role_name
+    role -> skill_level_required
+    role -> responsibilities
+
+    writer -> writing_style
+    writer -> research_strength
+    writer -> language
+
+    producer -> approval_level
+    producer -> budget_limit
+    producer -> meeting_freq
+
+    editor -> software_pref
+    editor -> render_capability
+    editor -> max_projects
+
+    # Relationships between entities (styled to match screenshot arrows)
+    edge [arrowhead=none]
+    comment -> receives [arrowhead=normal, penwidth=2]
+    receives -> revision [arrowhead=none]
+
+    revision -> identified_by [arrowhead=normal, penwidth=2]
+    identified_by -> content [arrowhead=none]
+
+    publish_record -> published_as [arrowhead=normal, penwidth=2]
+    published_as -> content [arrowhead=none]
+
+    asset -> uses [arrowhead=none]
+    uses -> content [arrowhead=none]
+
+    content -> contains [arrowhead=normal, penwidth=2]
+    contains -> project [arrowhead=none]
+
+    content -> has_tasks [arrowhead=none]
+    task -> has_tasks [arrowhead=normal, penwidth=2]
+
+    task -> assigned_to [arrowhead=normal, penwidth=2]
+    assigned_to -> creator [arrowhead=none]
+
+    creator -> has_membership [arrowhead=none]
+    has_membership -> project [arrowhead=none]
+
+    project -> defines [arrowhead=none]
+    role -> defines [arrowhead=normal, penwidth=2]
+
+    creator -> holds [arrowhead=none]
+    holds -> role [arrowhead=none]
+
+    creator -> isa [arrowhead=none]
+    isa -> writer [arrowhead=none]
+    isa -> producer [arrowhead=none]
+    isa -> editor [arrowhead=none]
+}
