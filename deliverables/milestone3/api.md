@@ -118,14 +118,14 @@ We will implement the API in phases so that early progress remains useful even i
 4. Add report endpoints for GROUP BY, HAVING, nested aggregation, and division.
 5. Remove the remaining `DEMOTABLE` dependencies once the frontend is fully migrated.
 
-## Expected Validation Work
+## Validation
 - Validate numeric IDs and required fields before SQL execution.
 - Ensure referenced values exist when needed, especially for `content_id`, `creator_id`, `project_id`, and `task_status`.
 - Return readable messages for FK, UNIQUE, and CHECK constraint failures.
 - Ensure selection, projection, and join behavior are executed in SQL rather than simulated in the frontend.
 
-## Flexibility Notes
-This API plan is concrete enough to guide implementation, but some small details may still change during development:
+## Flexibility
+We think this API plan is concrete enough to guide implementation, but some small details may still change during development:
 - Some read endpoints may be merged or split if UI needs become clearer
 - The exact delete endpoint may use `Project` or `Content`, depending on the best cascade-demo path
 - One or two report endpoints may be renamed as long as they still preserve the milestone query mapping
