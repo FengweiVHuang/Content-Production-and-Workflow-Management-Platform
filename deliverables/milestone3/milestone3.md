@@ -34,7 +34,7 @@ Our team will implement a GUI-based content creation workflow management system 
 
 To keep the work balanced and realistic, we will use an end-to-end division approach: each member will take ownership of one major functional module and will be responsible for the corresponding frontend components, backend endpoints, SQL integration, testing, and documentation for that module. Shared setup, demo preparation, and repository maintenance will be completed by all members.
 
-The detailed backend API plan for this milestone is documented in `api.md`. Please refer to that file for the planned endpoint groups, query mapping, validation approach, and phased implementation order that this timeline follows.
+The detailed backend API plan for this milestone is documented in `api.md`. Please refer to that file for the planned endpoint groups, query mapping, and validation approach. The timeline below assigns those APIs and their related GUI/query work in an end-to-end feature ownership manner.
 
 ## Planned Functional Scope
 
@@ -68,32 +68,27 @@ The implementation will focus on the following core project features:
 ## Timeline
 ### March 7 to April 10, 2026
 
-The schedule below is organized around the API phases described in `api.md`, so each implementation block can be traced to a concrete set of planned endpoints and required SQL query categories.
+The schedule below is organized by end-to-end feature ownership. Each assigned block includes the SQL/query logic, backend API work, frontend flow, validation, and feature-level testing for that module.
 
 | Window | Concrete Deliverables | Assigned Member |
 | --- | --- | --- |
-| Mar 7 - Mar 10 | Backend foundation pass: keep `GET /check-db-connection`, define `/api/...` route structure, shared `{ success, data, error }` response format, and service-layer naming aligned with the API plan. | Leo Liu |
-| Mar 7 - Mar 10 | SQL and data readiness pass: verify `sql/init_schema_seed.sql` reruns cleanly, check constraints needed for task insert/update/delete, and identify any missing seed coverage for milestone queries. | Fengwei Huang |
-| Mar 7 - Mar 10 | Frontend skeleton pass: replace demo navigation assumptions, add page/section structure for projects, tasks, reports, and query-driven forms. | Matt Zhang |
-| Mar 11 - Mar 15 | Implement Phase 1 read APIs: projects, project content, content detail, tasks with filters, joined task view, revision history, comment history, assets, and publish-record browsing. | Leo Liu |
-| Mar 11 - Mar 15 | Validate read-query outputs against schema and rubric expectations, especially task ordering, join usefulness, and seeded examples for comments/assets/publish records. | Fengwei Huang |
-| Mar 11 - Mar 15 | Wire frontend read views to Phase 1 APIs with user-friendly result tables and loading/error states. | Matt Zhang |
-| Mar 16 - Mar 21 | Implement Phase 2 mutation APIs: `POST /api/tasks`, `PATCH /api/tasks/:taskId`, and preferred cascade delete endpoint. Include bind variables, commit behavior, and readable FK/UNIQUE errors. | Leo Liu |
-| Mar 16 - Mar 21 | Confirm milestone-query fit for insert, update, and delete; test cascade behavior and add or adjust seed tuples if some cases are too trivial. | Fengwei Huang |
-| Mar 16 - Mar 21 | Build frontend forms for insert/update/delete with selectable tuples, validation feedback, and visible success/failure notifications. | Matt Zhang |
-| Mar 22 - Mar 26 | Implement selection, join, and projection query support completely, including AND/OR filter logic and validated column allowlists for projection. | Leo Liu |
-| Mar 22 - Mar 26 | Review the six runtime-input queries together to ensure none is a subset of another and that the SQL, not the client, performs filtering, projection, and ordering. | Fengwei Huang |
-| Mar 22 - Mar 26 | Finish GUI flows for selection/projection/join, including clause builders, column pickers, and ordered result presentation. | Matt Zhang |
-| Mar 27 - Mar 31 | Implement Phase 4 report APIs for GROUP BY, HAVING, nested aggregation, and division, using fixed SQL over live data. | Leo Liu |
-| Mar 27 - Mar 31 | Validate report outputs for non-triviality, ensure division query semantics are defensible, and prepare the final mapping from rubric category to endpoint/query file. | Fengwei Huang |
-| Mar 27 - Mar 31 | Add report pages/actions in the frontend and ensure advanced-query results are understandable without SQL knowledge. | Matt Zhang |
-| Apr 1 - Apr 3 | Integration pass: remove remaining `DEMOTABLE` references, perform end-to-end testing across backend/frontend/SQL setup, and fix mismatches between GUI assumptions and API responses. | All members |
+| Mar 7 - Mar 10 | Shared foundation: keep `GET /check-db-connection`, define common `/api/...` conventions, confirm shared response/error format, verify `sql/init_schema_seed.sql` reruns cleanly, and replace demo-only frontend navigation with project sections. | All members |
+| Mar 11 - Mar 17 | Task workflow feature, end to end: implement task selection, insert, update, and joined-task queries; build the related backend endpoints; create the frontend task views/forms; add validation and feature-level tests for task ordering, FK handling, and success/error feedback. | Leo Liu |
+| Mar 11 - Mar 17 | Project/content lifecycle feature, end to end: implement project list, project-content browsing, content detail, projection support, and the preferred cascade-delete flow; build matching backend endpoints and frontend flows; test projection ordering and cascade behavior against milestone requirements. | Fengwei Huang |
+| Mar 11 - Mar 17 | Revision/comment/asset/publish feature, end to end: implement revision history, comment browsing, asset browsing, and publish-record views; build matching backend endpoints and frontend pages; validate that seeded data produces non-trivial outputs for these relations. | Matt Zhang |
+| Mar 18 - Mar 24 | Complete assigned feature polish for the task workflow module: refine dynamic filters, ensure SQL rather than client logic handles selection/join behavior, and stabilize the task-related demo path. | Leo Liu |
+| Mar 18 - Mar 24 | Complete assigned feature polish for the project/content module: finish projection UI and backend allowlist handling, verify content/project flows are non-CS-friendly, and document the delete/projection query mapping. | Fengwei Huang |
+| Mar 18 - Mar 24 | Complete assigned feature polish for the revision/comment/asset/publish module: improve readability, finalize feature-level validation/error messages, and ensure the UI cleanly exposes content history and publishing context. | Matt Zhang |
+| Mar 25 - Mar 31 | Implement and integrate task-oriented report queries such as GROUP BY and HAVING, expose them through backend endpoints and frontend actions, and verify outputs are non-trivial on live data. | Leo Liu |
+| Mar 25 - Mar 31 | Implement and integrate nested aggregation or division reports centered on project/content/role coverage, connect them to frontend report views, and document the exact rubric mapping. | Fengwei Huang |
+| Mar 25 - Mar 31 | Analytics and presentation pass for remaining report views: connect advanced report endpoints to the frontend, improve result presentation for non-CS users, and verify that report pages are demo-ready. | Matt Zhang |
+| Apr 1 - Apr 3 | Integration pass: clean up repository, perform end-to-end testing across SQL/backend/frontend setup, and fix any mismatches between GUI assumptions and API responses. | All members |
 | Apr 1 - Apr 3 | Milestone 4 artifact preparation: query inventory, schema-change summary, relation snapshots, query SQL for advanced reports, and file/line-number references. | Fengwei Huang |
-| Apr 1 - Apr 3 | Demo runbook preparation: SQL reset procedure, ordered walkthrough of the 10 queries, and alternate input cases for TA-driven testing. | Leo Liu |
+| Apr 1 - Apr 3 | Demo preparation: SQL reset procedure, ordered walkthrough of the 10 queries, and alternate input cases for TA-driven testing. | Leo Liu |
 | Apr 1 - Apr 3 | Final GUI polish: wording, layout cleanup, error clarity, and form defaults that support a smooth live demo. | Matt Zhang |
 | Apr 4 | Milestone 4 finalization: submit cover page, runnable SQL script, and final PDF; freeze the code used for demo. | All members |
 | Apr 5 | Submit Milestone 6 (individual/peer evaluation). | Each member individually |
-| Apr 6 - Apr 9 | Milestone 5 rehearsal using frozen code only: timed walkthrough, SQL reset drill, technical Q&A practice, and verification that all 10 queries still behave as documented. | All members |
+| Apr 6 - Apr 9 | Milestone 5 rehearsal using frozen code only: walkthrough, SQL reset drill, technical Q&A practice, and verification that all 10 queries still behave as documented. | All members |
 | Apr 10 | Milestone 5 demo submission/presentation. | All members |
 
 ## Workload Distribution
