@@ -3,7 +3,7 @@
   
 ## CPSC 304 Project Cover Page
   
-Milestone #: `3`
+Milestone #: `3` 
   
 Date: `2026-03-05`
   
