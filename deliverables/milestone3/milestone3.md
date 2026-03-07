@@ -1,6 +1,6 @@
 **University of British Columbia, Vancouver**  
 *Department of Computer Science*
-  
+     
 ## CPSC 304 Project Cover Page
   
 Milestone #: `3` 
