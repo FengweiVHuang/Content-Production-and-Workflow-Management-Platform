@@ -3,11 +3,11 @@
   
 ## CPSC 304 Project Cover Page
   
- Milestone #: `3`
+Milestone #: `3`
   
- Date: `2026/3/5`
+Date: `2026-03-05`
   
- Group Number: `79` 
+Group Number: `79` 
   
 | Name | Student Number | CS Alias (Userid) | Preferred E-mail Address |
 | --- | --- | --- | --- |
@@ -97,7 +97,7 @@ The schedule below is organized by end-to-end feature ownership. Each assigned b
 
 ## Workload Distribution
 
-We intend the project work to be divided approximately equally among the three group members. Although responsibilities are grouped by module ownership, all members will assist with integration, testing, debugging, meeting preparation, and final review to ensure balanced contribution and shared understanding of the project.
+We intend the project work to be divided approximately equally among the three group members. All remaining tasks are assigned and balanced equally unless otherwise stated. Although responsibilities are grouped by module ownership, all members will assist with integration, testing, debugging, meeting preparation, and final review to ensure balanced contribution and shared understanding of the project.
 ---
 
 # AI Acknowledgment
