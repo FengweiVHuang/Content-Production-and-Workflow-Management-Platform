@@ -2,134 +2,84 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <!-- This meta tag ensures that the website renders correctly across different device sizes, enhancing mobile responsiveness. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="styles.css">
-    <title>Group 79 | Workflow Dashboard</title>
+
+    <!-- Link to the external CSS stylesheet. Uncomment if you wish to customize or add styling. -->
+    <!-- <link rel="stylesheet" href="styles.css">   -->
+
+    <title>Database Application</title>
 </head>
 <body>
-    <div class="background-orb orb-a" aria-hidden="true"></div>
-    <div class="background-orb orb-b" aria-hidden="true"></div>
+    <!-- ===================================================================================== -->
+    <!-- Display the current status of the database connection. 
+         !!HERE TO HELP U DEBUGGING, NOT REQUIRED IN YOUR OWN PROJECT!!
+         -->
+    <h1>Database Connection Status: 
+        <!-- An in-line placeholder to display connection status. -->
+        <span id="dbStatus"> </span>
+        <!-- A loading GIF, will be hided once get the status. -->
+        <img id="loadingGif" class="loading-gif" src="loading_100px.gif" alt="Loading...">
+    </h1>
 
-    <header class="site-header reveal">
-        <p class="eyebrow">CPSC 304 • Group 79</p>
-        <h1>Content Workflow Control Room</h1>
-        <p class="subtitle">
-            Frontend command center for project progress, database health, and live SQL-backed interactions.
-        </p>
-    </header>
+    <br><hr><br> <!-- ========================================================================= -->
 
-    <section class="top-bar reveal">
-        <article class="status-card">
-            <h2>Database Connection</h2>
-            <p class="status-label">Oracle status from backend endpoint</p>
-            <div class="status-row">
-                <span id="dbStatusPill" class="pill pending">Checking...</span>
-                <img id="loadingGif" class="loading-gif" src="loading_100px.gif" alt="Loading status">
-                <button id="refreshConnectionBtn" class="ghost-btn" type="button">Recheck</button>
-            </div>
-        </article>
+    <!-- Show 'Demotable'. 
+        Data will be fetched and inserted here dynamically using JavaScript. -->
+    <h2>Show Demotable</h2>
+    <table id="demotable" border="1">
+        <thead>
+            <tr>
+                <!--Table head, need to be adjusted accordingly to align with your own.-->
+                <th>ID</th>
+                <th>Name</th>
+            </tr>
+        </thead>
+        <tbody>
+        </tbody>
+    </table>
 
-        <article class="status-card">
-            <h2>Demo Row Count</h2>
-            <p class="status-label">Live tuple count from database</p>
-            <div id="tupleCountMetric" class="metric">--</div>
-            <div class="status-row">
-                <button id="countDemotable" type="button">Sync Count</button>
-            </div>
-            <p id="countResultMsg" class="message info" aria-live="polite"></p>
-        </article>
-    </section>
+    <br><hr><br> <!-- ========================================================================= -->
 
-    <main class="layout">
-        <section class="panel reveal">
-            <div class="panel-header">
-                <h2>Milestone Frontend Modules</h2>
-                <p>These are the GUI areas your final interface should expose for Milestones 4/5.</p>
-            </div>
+    <h2>Reset Demotable</h2>
+    <p>If you wish to reset the table press on the reset button. If this is the first time you're running this page, you MUST use reset</p>
+    <button id="resetDemotable"> reset </button> <br>
+    <!-- A placeholder to display messages related to the reset operation. -->
+    <div id="resetResultMsg"></div>
 
-            <div class="module-grid">
-                <article class="module-card">
-                    <h3>Project and Content</h3>
-                    <p>Browse projects, content items, and lifecycle states.</p>
-                    <span class="module-chip">Read + Projection</span>
-                </article>
+    <br><hr><br> <!-- ========================================================================= -->
 
-                <article class="module-card">
-                    <h3>Task Workflow</h3>
-                    <p>Create, assign, and update tasks with status-priority visibility.</p>
-                    <span class="module-chip">Insert + Update + Selection + Join</span>
-                </article>
+    <h2> Insert Values into DemoTable </h2>
+    <form id="insertDemotable">
+        ID: <input type="number" id="insertId" placeholder="Enter ID" required> <br><br>
+        Name: <input type="text" id="insertName" placeholder="Enter Name" maxlength="20"> <br><br>
 
-                <article class="module-card">
-                    <h3>Revision and Comments</h3>
-                    <p>Track revision history and comment resolution status per content item.</p>
-                    <span class="module-chip">History + Collaboration</span>
-                </article>
+        <button type="submit"> insert </button> <br>
+    </form>
+    <div id="insertResultMsg"></div>
 
-                <article class="module-card">
-                    <h3>Assets and Publishing</h3>
-                    <p>Connect assets and publish records to show full delivery pipeline.</p>
-                    <span class="module-chip">Join + Reports</span>
-                </article>
-            </div>
-        </section>
+    <br><hr><br> <!-- ========================================================================= -->
 
-        <section class="panel reveal" id="playgroundPanel">
-            <div class="panel-header">
-                <h2>Database Playground (Current Backend)</h2>
-                <p>Upgraded UI for your existing sample endpoints while backend APIs are being expanded.</p>
-            </div>
+    <h2>Update Name in DemoTable</h2>
+    <p>The values are case sensitive and if you enter in the wrong case, the update statement will not do anything.</p>
+    <form id="updataNameDemotable">
+        Old Name: <input type="text" id="updateOldName" placeholder="Enter Old Name" required> <br><br>
+        New Name: <input type="text" id="updateNewName" placeholder="Enter New Name" maxlength="20"> <br><br>
 
-            <div class="actions-row">
-                <button id="resetDemotable" type="button">Reset DEMOTABLE</button>
-                <button id="refreshTableBtn" class="ghost-btn" type="button">Refresh Table</button>
-            </div>
-            <p id="resetResultMsg" class="message info" aria-live="polite"></p>
+        <button type="submit"> update </button> <br>
+    </form>
+    <!-- A placeholder to display messages related to the update operation. -->
+    <div id="updateNameResultMsg"></div>
 
-            <div class="forms-grid">
-                <form id="insertDemotable" class="card-form">
-                    <h3>Insert Row</h3>
-                    <label for="insertId">ID</label>
-                    <input type="number" id="insertId" placeholder="e.g. 1001" required>
+    <br><hr><br> <!-- ========================================================================= -->
 
-                    <label for="insertName">Name</label>
-                    <input type="text" id="insertName" placeholder="e.g. workflow_task" maxlength="20" required>
+    <h2>Count the Tuples in DemoTable</h2>
+    <button id="countDemotable"> count </button> <br><br>
+    <!-- A placeholder to display the count result. -->
+    <div id="countResultMsg"></div> <br>
 
-                    <button type="submit">Insert</button>
-                    <p id="insertResultMsg" class="message info" aria-live="polite"></p>
-                </form>
-
-                <form id="updateNameDemotable" class="card-form">
-                    <h3>Update Name</h3>
-                    <label for="updateOldName">Old Name</label>
-                    <input type="text" id="updateOldName" placeholder="Existing value" required>
-
-                    <label for="updateNewName">New Name</label>
-                    <input type="text" id="updateNewName" placeholder="Replacement value" maxlength="20" required>
-
-                    <button type="submit">Update</button>
-                    <p id="updateNameResultMsg" class="message info" aria-live="polite"></p>
-                </form>
-            </div>
-
-            <div class="table-wrap">
-                <table id="demotable" aria-label="Demotable results">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Name</th>
-                        </tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-        </section>
-    </main>
-
-    <footer class="site-footer reveal">
-        <p>Next step: replace DEMOTABLE calls with your real `/api/...` endpoints while reusing this UI structure.</p>
-    </footer>
-
+    <!-- ===================================================================================== -->
+    <!-- External JavaScript file that contains the functionality/logic for the operations above. -->
     <script src="scripts.js"></script>
 </body>
 </html>
