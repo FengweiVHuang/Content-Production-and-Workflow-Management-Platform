@@ -15,6 +15,81 @@ router.get('/check-db-connection', async (req, res) => {
     }
 });
 
+router.get('/api/projects', async (req, res) => {
+    const projects = await appService.fetchProjectsFromDb();
+    res.json(projects);
+});
+
+router.get('/api/projects/:projectId/contents', async (req, res) => {
+    const projectId = Number(req.params.projectId);
+    const contents = await appService.fetchContentsByProjectId(projectId);
+    res.json(contents);
+});
+
+router.get('/api/contents/:contentId', async (req, res) => {
+    const contentId = Number(req.params.contentId);
+    const content = await appService.fetchContentDetailById(contentId);
+
+    if (!content) {
+        res.status(404).json({ error: 'Content not found' });
+        return;
+    }
+
+    res.json(content);
+});
+
+router.post('/api/contents/projection', async (req, res) => {
+    const projectId = Number(req.body.projectId);
+    const columns = Array.isArray(req.body.columns) ? req.body.columns : [];
+
+    if (!Number.isInteger(projectId)) {
+        res.status(400).json({ error: 'A valid projectId is required.' });
+        return;
+    }
+
+    try {
+        const projectedContents = await appService.projectContentsByColumns(projectId, columns);
+        res.json(projectedContents);
+    } catch (err) {
+        res.status(400).json({ error: err.message });
+    }
+});
+
+router.delete('/api/projects/:projectId', async (req, res) => {
+    const projectId = Number(req.params.projectId);
+
+    if (!Number.isInteger(projectId)) {
+        res.status(400).json({ error: 'A valid projectId is required.' });
+        return;
+    }
+
+    const deleted = await appService.deleteProjectById(projectId);
+
+    if (!deleted) {
+        res.status(404).json({ error: 'Project not found or could not be deleted.' });
+        return;
+    }
+
+    res.json({ success: true });
+});
+
+router.get('/api/reports/projects/:projectId/full-role-coverage', async (req, res) => {
+    const projectId = Number(req.params.projectId);
+
+    if (!Number.isInteger(projectId)) {
+        res.status(400).json({ error: 'A valid projectId is required.' });
+        return;
+    }
+
+    const creators = await appService.fetchCreatorsWithFullRoleCoverage(projectId);
+    res.json(creators);
+});
+
+router.get('/api/reports/projects/most-content', async (req, res) => {
+    const projects = await appService.fetchProjectsWithMostContent();
+    res.json(projects);
+});
+
 router.get('/demotable', async (req, res) => {
     const tableContent = await appService.fetchDemotableFromDb();
     res.json({data: tableContent});

@@ -28,4 +28,4 @@ Thumbs.db
 *.sqlite
 
 # Local files
-definition/
+definition/.npm-cache/

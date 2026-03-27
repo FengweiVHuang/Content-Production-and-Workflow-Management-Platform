@@ -24,6 +24,95 @@
 
     <br><hr><br> <!-- ========================================================================= -->
 
+    <h2>Project List</h2>
+    <button id="load-projects">Load Projects</button>
+    <table id="projects-table" border="1">
+        <thead>
+            <tr>
+                <th>Project ID</th>
+                <th>Title</th>
+                <th>Start Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Full Role Coverage Report</h2>
+    <div id="full-role-coverage-controls">
+        <label for="full-role-coverage-project">Project:</label>
+        <select id="full-role-coverage-project">
+            <option value="">Select a project</option>
+        </select>
+        <button id="run-full-role-coverage-report">Run Full Role Coverage Report</button>
+    </div>
+    <table id="full-role-coverage-table" border="1">
+        <thead>
+            <tr>
+                <th>Creator ID</th>
+                <th>Name</th>
+                <th>Email</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Most Content Project Report</h2>
+    <div id="most-content-project-controls">
+        <button id="run-most-content-project-report">Run Most Content Project Report</button>
+    </div>
+    <table id="most-content-project-table" border="1">
+        <thead>
+            <tr>
+                <th>Project ID</th>
+                <th>Title</th>
+                <th>Content Count</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Content List</h2>
+    <div id="content-projection-controls">
+        <p>Select columns in the order you want them displayed:</p>
+        <label><input type="checkbox" class="projection-column" value="content_id"> Content ID</label>
+        <label><input type="checkbox" class="projection-column" value="project_id"> Project ID</label>
+        <label><input type="checkbox" class="projection-column" value="title"> Title</label>
+        <label><input type="checkbox" class="projection-column" value="content_type"> Content Type</label>
+        <label><input type="checkbox" class="projection-column" value="planned_publish_date"> Planned Publish Date</label>
+        <label><input type="checkbox" class="projection-column" value="current_state"> Current State</label>
+        <div id="projection-order-display"></div>
+        <button id="apply-content-projection">Apply Projection</button>
+    </div>
+    <table id="contents-table" border="1">
+        <thead>
+            <tr>
+                <th>Content ID</th>
+                <th>Title</th>
+                <th>Content Type</th>
+                <th>Planned Publish Date</th>
+                <th>Current State</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Content Detail</h2>
+    <table id="content-detail-table" border="1">
+        <tbody>
+            <tr><th>Content ID</th><td id="detail-content-id"></td></tr>
+            <tr><th>Project ID</th><td id="detail-project-id"></td></tr>
+            <tr><th>Title</th><td id="detail-title"></td></tr>
+            <tr><th>Content Type</th><td id="detail-content-type"></td></tr>
+            <tr><th>Planned Publish Date</th><td id="detail-planned-publish-date"></td></tr>
+            <tr><th>Current State</th><td id="detail-current-state"></td></tr>
+        </tbody>
+    </table>
+
+    <br><hr><br> <!-- ========================================================================= -->
+
     <!-- Show 'Demotable'. 
         Data will be fetched and inserted here dynamically using JavaScript. -->
     <h2>Show Demotable</h2>

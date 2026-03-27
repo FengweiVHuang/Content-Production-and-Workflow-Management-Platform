@@ -12,6 +12,17 @@
  * 
  */
 
+const columnLabels = {
+    content_id: 'Content ID',
+    project_id: 'Project ID',
+    title: 'Title',
+    content_type: 'Content Type',
+    planned_publish_date: 'Planned Publish Date',
+    current_state: 'Current State'
+};
+
+let currentProjectId = null;
+let selectedProjectionColumns = [];
 
 // This function checks the database connection and updates its status on the frontend.
 async function checkDbConnection() {
@@ -60,6 +71,287 @@ async function fetchAndDisplayUsers() {
             cell.textContent = field;
         });
     });
+}
+
+async function loadProjects() {
+    try {
+        const response = await fetch('/api/projects');
+        const projects = await response.json();
+        const reportProjectSelect = document.getElementById('full-role-coverage-project');
+        const previousSelectedProjectId = reportProjectSelect.value;
+
+        const tbody = document.querySelector('#projects-table tbody');
+        tbody.innerHTML = '';
+
+        for (const project of projects) {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${project.project_id}</td>
+                <td>${project.title}</td>
+                <td>${project.start_date}</td>
+                <td>${project.status}</td>
+                <td>
+                    <button class="view-contents-button" data-project-id="${project.project_id}">View Contents</button>
+                    <button class="delete-project-button" data-project-id="${project.project_id}">Delete Project</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        }
+
+        reportProjectSelect.innerHTML = '<option value="">Select a project</option>';
+        for (const project of projects) {
+            const option = document.createElement('option');
+            option.value = project.project_id;
+            option.textContent = `${project.project_id} - ${project.title}`;
+            reportProjectSelect.appendChild(option);
+        }
+
+        if (projects.some((project) => String(project.project_id) === previousSelectedProjectId)) {
+            reportProjectSelect.value = previousSelectedProjectId;
+        }
+    } catch (err) {
+        console.error('Failed to load projects:', err);
+    }
+}
+
+function renderContentTable(columns, rows, includeDetailAction) {
+    const thead = document.querySelector('#contents-table thead');
+    const tbody = document.querySelector('#contents-table tbody');
+
+    const headerCells = columns
+        .map((column) => `<th>${columnLabels[column] ?? column}</th>`)
+        .join('');
+
+    thead.innerHTML = `
+        <tr>
+            ${headerCells}
+            ${includeDetailAction ? '<th>Actions</th>' : ''}
+        </tr>
+    `;
+
+    tbody.innerHTML = '';
+
+    for (const rowData of rows) {
+        const cells = columns
+            .map((column) => `<td>${rowData[column] ?? ''}</td>`)
+            .join('');
+
+        const detailButtonCell = includeDetailAction
+            ? `<td><button class="view-detail-button" data-content-id="${rowData.content_id}">View Detail</button></td>`
+            : '';
+
+        const row = document.createElement('tr');
+        row.innerHTML = `${cells}${detailButtonCell}`;
+        tbody.appendChild(row);
+    }
+}
+
+function updateProjectionOrderDisplay() {
+    const orderDisplay = document.getElementById('projection-order-display');
+
+    if (selectedProjectionColumns.length === 0) {
+        orderDisplay.textContent = 'Selected order: none';
+        return;
+    }
+
+    const labels = selectedProjectionColumns.map((column) => columnLabels[column] ?? column);
+    orderDisplay.textContent = `Selected order: ${labels.join(' -> ')}`;
+}
+
+function clearContentTable() {
+    currentProjectId = null;
+    renderContentTable(
+        ['content_id', 'title', 'content_type', 'planned_publish_date', 'current_state'],
+        [],
+        true
+    );
+}
+
+function clearContentDetail() {
+    document.getElementById('detail-content-id').textContent = '';
+    document.getElementById('detail-project-id').textContent = '';
+    document.getElementById('detail-title').textContent = '';
+    document.getElementById('detail-content-type').textContent = '';
+    document.getElementById('detail-planned-publish-date').textContent = '';
+    document.getElementById('detail-current-state').textContent = '';
+}
+
+function clearFullRoleCoverageReport() {
+    const tbody = document.querySelector('#full-role-coverage-table tbody');
+    tbody.innerHTML = '';
+}
+
+function renderFullRoleCoverageReport(creators) {
+    const tbody = document.querySelector('#full-role-coverage-table tbody');
+    tbody.innerHTML = '';
+
+    for (const creator of creators) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${creator.creator_id}</td>
+            <td>${creator.name}</td>
+            <td>${creator.email}</td>
+        `;
+        tbody.appendChild(row);
+    }
+}
+
+function clearMostContentProjectReport() {
+    const tbody = document.querySelector('#most-content-project-table tbody');
+    tbody.innerHTML = '';
+}
+
+function renderMostContentProjectReport(projects) {
+    const tbody = document.querySelector('#most-content-project-table tbody');
+    tbody.innerHTML = '';
+
+    for (const project of projects) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${project.project_id}</td>
+            <td>${project.title}</td>
+            <td>${project.content_count}</td>
+        `;
+        tbody.appendChild(row);
+    }
+}
+
+async function loadContents(projectId) {
+    try {
+        currentProjectId = Number(projectId);
+        const response = await fetch(`/api/projects/${projectId}/contents`);
+        const contents = await response.json();
+        renderContentTable(
+            ['content_id', 'title', 'content_type', 'planned_publish_date', 'current_state'],
+            contents,
+            true
+        );
+    } catch (err) {
+        console.error('Failed to load contents:', err);
+    }
+}
+
+async function deleteProject(projectId) {
+    const confirmed = window.confirm('Are you sure you want to delete this project?');
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/projects/${projectId}`, {
+            method: 'DELETE'
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || 'Failed to delete project.');
+        }
+
+        if (currentProjectId === Number(projectId)) {
+            clearContentTable();
+            clearContentDetail();
+        }
+
+        if (document.getElementById('full-role-coverage-project').value === String(projectId)) {
+            document.getElementById('full-role-coverage-project').value = '';
+            clearFullRoleCoverageReport();
+        }
+
+        clearMostContentProjectReport();
+        await loadProjects();
+    } catch (err) {
+        console.error('Failed to delete project:', err);
+    }
+}
+
+async function runFullRoleCoverageReport() {
+    const projectId = document.getElementById('full-role-coverage-project').value;
+
+    if (!projectId) {
+        alert('Please select a project first.');
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/reports/projects/${projectId}/full-role-coverage`);
+        const creators = await response.json();
+
+        if (!response.ok) {
+            throw new Error(creators.error || 'Failed to run full role coverage report.');
+        }
+
+        renderFullRoleCoverageReport(creators);
+    } catch (err) {
+        console.error('Failed to run full role coverage report:', err);
+    }
+}
+
+async function runMostContentProjectReport() {
+    try {
+        const response = await fetch('/api/reports/projects/most-content');
+        const projects = await response.json();
+
+        if (!response.ok) {
+            throw new Error('Failed to run most content project report.');
+        }
+
+        renderMostContentProjectReport(projects);
+    } catch (err) {
+        console.error('Failed to run most content project report:', err);
+    }
+}
+
+async function applyContentProjection() {
+    if (!Number.isInteger(currentProjectId)) {
+        alert('Please load a project\'s contents first.');
+        return;
+    }
+
+    if (selectedProjectionColumns.length === 0) {
+        alert('Please select at least one column.');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/contents/projection', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                projectId: currentProjectId,
+                columns: selectedProjectionColumns
+            })
+        });
+
+        const projectionResult = await response.json();
+
+        if (!response.ok) {
+            throw new Error(projectionResult.error || 'Failed to apply projection.');
+        }
+
+        renderContentTable(projectionResult.columns, projectionResult.rows, false);
+    } catch (err) {
+        console.error('Failed to apply content projection:', err);
+    }
+}
+
+async function loadContentDetail(contentId) {
+    try {
+        const response = await fetch(`/api/contents/${contentId}`);
+        const content = await response.json();
+
+        document.getElementById('detail-content-id').textContent = content.content_id ?? '';
+        document.getElementById('detail-project-id').textContent = content.project_id ?? '';
+        document.getElementById('detail-title').textContent = content.title ?? '';
+        document.getElementById('detail-content-type').textContent = content.content_type ?? '';
+        document.getElementById('detail-planned-publish-date').textContent = content.planned_publish_date ?? '';
+        document.getElementById('detail-current-state').textContent = content.current_state ?? '';
+    } catch (err) {
+        console.error('Failed to load content detail:', err);
+    }
 }
 
 // This function resets or initializes the demotable.
@@ -160,7 +452,51 @@ async function countDemotable() {
 // Add or remove event listeners based on the desired functionalities.
 window.onload = function() {
     checkDbConnection();
+    loadProjects();
     fetchTableData();
+    clearContentTable();
+    clearContentDetail();
+    clearFullRoleCoverageReport();
+    clearMostContentProjectReport();
+    updateProjectionOrderDisplay();
+    document.getElementById('load-projects').addEventListener('click', loadProjects);
+    document.getElementById('projects-table').addEventListener('click', (event) => {
+        if (event.target.classList.contains('view-contents-button')) {
+            const { projectId } = event.target.dataset;
+            document.getElementById('full-role-coverage-project').value = projectId;
+            loadContents(projectId);
+            return;
+        }
+
+        if (event.target.classList.contains('delete-project-button')) {
+            const { projectId } = event.target.dataset;
+            deleteProject(projectId);
+        }
+    });
+    document.getElementById('contents-table').addEventListener('click', (event) => {
+        if (!event.target.classList.contains('view-detail-button')) {
+            return;
+        }
+
+        const { contentId } = event.target.dataset;
+        loadContentDetail(contentId);
+    });
+    document.querySelectorAll('.projection-column').forEach((checkbox) => {
+        checkbox.addEventListener('change', (event) => {
+            const column = event.target.value;
+
+            if (event.target.checked) {
+                selectedProjectionColumns.push(column);
+            } else {
+                selectedProjectionColumns = selectedProjectionColumns.filter((item) => item !== column);
+            }
+
+            updateProjectionOrderDisplay();
+        });
+    });
+    document.getElementById('apply-content-projection').addEventListener('click', applyContentProjection);
+    document.getElementById('run-full-role-coverage-report').addEventListener('click', runFullRoleCoverageReport);
+    document.getElementById('run-most-content-project-report').addEventListener('click', runMostContentProjectReport);
     document.getElementById("resetDemotable").addEventListener("click", resetDemotable);
     document.getElementById("insertDemotable").addEventListener("submit", insertDemotable);
     document.getElementById("updataNameDemotable").addEventListener("submit", updateNameDemotable);
