@@ -15,6 +15,8 @@ const dbConfig = {
     poolTimeout: 60
 };
 
+oracledb.fetchAsString = [oracledb.CLOB];
+
 const CONTENT_PROJECTION_COLUMNS = {
     content_id: 'content_id',
     project_id: 'project_id',
@@ -91,7 +93,33 @@ function formatOracleDate(dateValue) {
         return null;
     }
 
-    return dateValue.toISOString().split('T')[0];
+    if (!(dateValue instanceof Date)) {
+        return String(dateValue);
+    }
+
+    const year = dateValue.getFullYear();
+    const month = String(dateValue.getMonth() + 1).padStart(2, '0');
+    const day = String(dateValue.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+}
+
+function formatOracleTimestamp(timestampValue) {
+    if (!timestampValue) {
+        return null;
+    }
+
+    if (!(timestampValue instanceof Date)) {
+        return String(timestampValue);
+    }
+
+    const year = timestampValue.getFullYear();
+    const month = String(timestampValue.getMonth() + 1).padStart(2, '0');
+    const day = String(timestampValue.getDate()).padStart(2, '0');
+    const hours = String(timestampValue.getHours()).padStart(2, '0');
+    const minutes = String(timestampValue.getMinutes()).padStart(2, '0');
+
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
 }
 
 function formatContentFieldValue(columnName, value) {
@@ -100,6 +128,36 @@ function formatContentFieldValue(columnName, value) {
     }
 
     return value;
+}
+
+async function projectExistsById(projectId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT 1
+            FROM Project
+            WHERE project_id = :projectId
+            `,
+            { projectId }
+        );
+
+        return result.rows.length > 0;
+    });
+}
+
+async function contentExistsById(contentId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT 1
+            FROM Content
+            WHERE content_id = :contentId
+            `,
+            { contentId }
+        );
+
+        return result.rows.length > 0;
+    });
 }
 
 async function fetchProjectsFromDb() {
@@ -120,8 +178,6 @@ async function fetchProjectsFromDb() {
             start_date: formatOracleDate(project.START_DATE),
             status: project.STATUS
         }));
-    }).catch(() => {
-        return [];
     });
 }
 
@@ -145,8 +201,6 @@ async function fetchContentsByProjectId(projectId) {
             planned_publish_date: formatOracleDate(content.PLANNED_PUBLISH_DATE),
             current_state: content.CURRENT_STATE
         }));
-    }).catch(() => {
-        return [];
     });
 }
 
@@ -154,9 +208,45 @@ async function fetchContentDetailById(contentId) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
             `
-            SELECT content_id, project_id, title, content_type, planned_publish_date, current_state
-            FROM Content
-            WHERE content_id = :contentId
+            SELECT c.content_id,
+                   c.project_id,
+                   p.title AS project_title,
+                   p.status AS project_status,
+                   p.description AS project_description,
+                   c.title,
+                   c.content_type,
+                   c.planned_publish_date,
+                   c.current_state,
+                   (SELECT COUNT(*)
+                    FROM Revision r
+                    WHERE r.content_id = c.content_id) AS revision_count,
+                   (SELECT COUNT(*)
+                    FROM ContentComment cc
+                    WHERE cc.content_id = c.content_id) AS comment_count,
+                   (SELECT COUNT(*)
+                    FROM ContentComment cc
+                    WHERE cc.content_id = c.content_id
+                      AND cc.resolved_flag = 0) AS unresolved_comment_count,
+                   (SELECT COUNT(*)
+                    FROM ContentComment cc
+                    WHERE cc.content_id = c.content_id
+                      AND cc.resolved_flag = 0
+                      AND cc.severity >= 3) AS escalated_open_comment_count,
+                   (SELECT COUNT(*)
+                    FROM ContentUsesAsset cua
+                    WHERE cua.content_id = c.content_id) AS asset_count,
+                   (SELECT COUNT(*)
+                    FROM PublishRecord pr
+                    WHERE pr.content_id = c.content_id) AS publish_count,
+                   (SELECT MAX(r.created_at)
+                    FROM Revision r
+                    WHERE r.content_id = c.content_id) AS latest_revision_at,
+                   (SELECT MAX(pr.publish_time)
+                    FROM PublishRecord pr
+                    WHERE pr.content_id = c.content_id) AS latest_publish_time
+            FROM Content c
+            JOIN Project p ON p.project_id = c.project_id
+            WHERE c.content_id = :contentId
             `,
             { contentId },
             { outFormat: oracledb.OUT_FORMAT_OBJECT }
@@ -170,13 +260,147 @@ async function fetchContentDetailById(contentId) {
         return {
             content_id: content.CONTENT_ID,
             project_id: content.PROJECT_ID,
+            project_title: content.PROJECT_TITLE,
+            project_status: content.PROJECT_STATUS,
+            project_description: content.PROJECT_DESCRIPTION,
             title: content.TITLE,
             content_type: content.CONTENT_TYPE,
             planned_publish_date: formatOracleDate(content.PLANNED_PUBLISH_DATE),
-            current_state: content.CURRENT_STATE
+            current_state: content.CURRENT_STATE,
+            revision_count: content.REVISION_COUNT,
+            comment_count: content.COMMENT_COUNT,
+            unresolved_comment_count: content.UNRESOLVED_COMMENT_COUNT,
+            escalated_open_comment_count: content.ESCALATED_OPEN_COMMENT_COUNT,
+            asset_count: content.ASSET_COUNT,
+            publish_count: content.PUBLISH_COUNT,
+            latest_revision_at: formatOracleTimestamp(content.LATEST_REVISION_AT),
+            latest_publish_time: formatOracleTimestamp(content.LATEST_PUBLISH_TIME)
         };
-    }).catch(() => {
-        return null;
+    });
+}
+
+async function fetchRevisionsByContentId(contentId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT r.rev_id,
+                   r.created_at,
+                   r.duration_sec,
+                   r.summary,
+                   r.export_path,
+                   COUNT(cc.comment_id) AS comment_count,
+                   NVL(SUM(CASE WHEN cc.resolved_flag = 0 THEN 1 ELSE 0 END), 0) AS open_comment_count
+            FROM Revision r
+            LEFT JOIN ContentComment cc
+                ON cc.content_id = r.content_id
+               AND cc.rev_id = r.rev_id
+            WHERE r.content_id = :contentId
+            GROUP BY r.rev_id, r.created_at, r.duration_sec, r.summary, r.export_path
+            ORDER BY r.created_at DESC, r.rev_id DESC
+            `,
+            { contentId },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((revision) => ({
+            rev_id: revision.REV_ID,
+            created_at: formatOracleTimestamp(revision.CREATED_AT),
+            duration_sec: revision.DURATION_SEC,
+            summary: revision.SUMMARY,
+            export_path: revision.EXPORT_PATH,
+            comment_count: revision.COMMENT_COUNT,
+            open_comment_count: revision.OPEN_COMMENT_COUNT
+        }));
+    });
+}
+
+async function fetchCommentsByContentId(contentId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT cc.comment_id,
+                   cc.rev_id,
+                   cc.body_text,
+                   cc.created_at,
+                   cc.severity,
+                   sp.escalation_required,
+                   cc.resolved_flag
+            FROM ContentComment cc
+            JOIN SeverityPolicy sp ON sp.severity = cc.severity
+            WHERE cc.content_id = :contentId
+            ORDER BY cc.created_at DESC, cc.comment_id DESC
+            `,
+            { contentId },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((comment) => ({
+            comment_id: comment.COMMENT_ID,
+            rev_id: comment.REV_ID,
+            body_text: comment.BODY_TEXT,
+            created_at: formatOracleTimestamp(comment.CREATED_AT),
+            severity: comment.SEVERITY,
+            escalation_required: Number(comment.ESCALATION_REQUIRED) === 1,
+            resolved_flag: Number(comment.RESOLVED_FLAG) === 1
+        }));
+    });
+}
+
+async function fetchAssetsByContentId(contentId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT cua.asset_id,
+                   et.asset_type,
+                   a.file_extension,
+                   a.file_path,
+                   a.upload_time,
+                   a.size_mb,
+                   cua.start_time,
+                   cua.end_time
+            FROM ContentUsesAsset cua
+            JOIN Asset a ON a.asset_id = cua.asset_id
+            JOIN ExtensionType et ON et.file_extension = a.file_extension
+            WHERE cua.content_id = :contentId
+            ORDER BY cua.start_time, cua.asset_id
+            `,
+            { contentId },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((asset) => ({
+            asset_id: asset.ASSET_ID,
+            asset_type: asset.ASSET_TYPE,
+            file_extension: asset.FILE_EXTENSION,
+            file_path: asset.FILE_PATH,
+            upload_time: formatOracleTimestamp(asset.UPLOAD_TIME),
+            size_mb: Number(asset.SIZE_MB),
+            start_time: Number(asset.START_TIME),
+            end_time: asset.END_TIME === null ? null : Number(asset.END_TIME)
+        }));
+    });
+}
+
+async function fetchPublishRecordsByContentId(contentId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT publish_id, platform, publish_time, url, visibility
+            FROM PublishRecord
+            WHERE content_id = :contentId
+            ORDER BY publish_time DESC, publish_id DESC
+            `,
+            { contentId },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((publishRecord) => ({
+            publish_id: publishRecord.PUBLISH_ID,
+            platform: publishRecord.PLATFORM,
+            publish_time: formatOracleTimestamp(publishRecord.PUBLISH_TIME),
+            url: publishRecord.URL,
+            visibility: publishRecord.VISIBILITY
+        }));
     });
 }
 
@@ -240,8 +464,6 @@ async function deleteProjectById(projectId) {
         );
 
         return result.rowsAffected && result.rowsAffected > 0;
-    }).catch(() => {
-        return false;
     });
 }
 
@@ -273,8 +495,6 @@ async function fetchCreatorsWithFullRoleCoverage(projectId) {
             name: creator.NAME,
             email: creator.EMAIL
         }));
-    }).catch(() => {
-        return [];
     });
 }
 
@@ -305,8 +525,6 @@ async function fetchProjectsWithMostContent() {
             title: project.TITLE,
             content_count: project.CONTENT_COUNT
         }));
-    }).catch(() => {
-        return [];
     });
 }
 
@@ -378,9 +596,15 @@ async function countDemotable() {
 
 module.exports = {
     testOracleConnection,
+    projectExistsById,
+    contentExistsById,
     fetchProjectsFromDb,
     fetchContentsByProjectId,
     fetchContentDetailById,
+    fetchRevisionsByContentId,
+    fetchCommentsByContentId,
+    fetchAssetsByContentId,
+    fetchPublishRecordsByContentId,
     projectContentsByColumns,
     deleteProjectById,
     fetchCreatorsWithFullRoleCoverage,
