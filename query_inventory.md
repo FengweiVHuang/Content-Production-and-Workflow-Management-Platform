@@ -1,49 +1,65 @@
-# Fengwei Query Inventory
+# Query Inventory (Current Implementation)
 
-## 1. Projection
-- Query type: Projection
-- Endpoint: POST /api/contents/projection
-- Tables: Content
-- Backend files:
-  - appController.js: lines 41-56
-  - appService.js: lines 18-25, 97-103, 183-229
-- Frontend files:
-  - index.html: lines 76-100
-  - scripts.js: lines 117-145, 306-339, 484-497
-- What it does: User selects columns and order, and SQL only fetches those selected columns in that order.
+This inventory reflects the implemented backend endpoints in `backend/controllers/appController.js` and `backend/services/appService.js`.
 
-## 2. Cascade Delete
+## 1. Insert
+- Query type: Insert
+- Endpoint: `POST /api/tasks`
+- Tables: `Task`, `Content`, `Creator`, `TaskStatus`
+- Behavior: Creates a task with runtime input and validates FK references plus `(content_id, task_name)` uniqueness.
+
+## 2. Update
+- Query type: Update
+- Endpoint: `PATCH /api/tasks/:taskId`
+- Tables: `Task`, `Creator`, `TaskStatus`
+- Behavior: Partially updates task fields (`creator_id`, `task_name`, `priority`, `due_date`, `task_status`) with validation.
+
+## 3. Delete (Cascade)
 - Query type: Delete
-- Endpoint: DELETE /api/projects/:projectId
-- Tables: Project, Content
-- Backend files:
-  - appController.js: lines 58-74
-  - appService.js: lines 231-246
-- Frontend files:
-  - index.html: lines 27-39
-  - scripts.js: lines 76-100, 161-178, 234-267, 471-474
-- What it does: Delete a project and let related content be deleted by cascade.
+- Endpoint: `DELETE /api/projects/:projectId`
+- Tables: `Project` with cascade impacts to dependent relations (`Content`, `Task`, `Revision`, `ContentComment`, `PublishRecord`, `ProjectRole`, `ProjectMembership`, ...)
+- Behavior: Deletes a selected project and relies on FK cascade semantics.
 
-## 3. Division
+## 4. Selection
+- Query type: Selection
+- Endpoint: `GET /api/tasks`
+- Tables: `Task`, `TaskStatus`
+- Runtime filters: `contentId`, `creatorId`, `taskStatus`, `priority`, `dueBefore`, `logic=and|or`
+- Behavior: Returns filtered task rows using SQL predicates and configurable AND/OR clause composition.
+
+## 5. Projection
+- Query type: Projection
+- Endpoint: `POST /api/query/content-projection`
+- Tables: `Content`
+- Behavior: Projects user-selected allowlisted columns in user-selected order for a given project.
+
+## 6. Join
+- Query type: Join
+- Endpoint: `GET /api/tasks/joined`
+- Tables: `Task`, `Content`, `Project`, `Creator`, `TaskStatus`
+- Runtime filters: `contentId`, `creatorId`, `taskStatus`, `priority`, `dueBefore`, `logic=and|or`
+- Behavior: Returns workflow-enriched task rows with project/content/creator context and `status_rank`.
+
+## 7. Aggregation (GROUP BY)
+- Query type: Aggregation with GROUP BY
+- Endpoint: `GET /api/reports/tasks-per-creator`
+- Tables: `Creator`, `Task`
+- Behavior: Counts tasks per creator.
+
+## 8. Aggregation (GROUP BY + HAVING)
+- Query type: Aggregation with GROUP BY and HAVING
+- Endpoint: `GET /api/reports/creators-with-min-tasks?minCount=`
+- Tables: `Creator`, `Task`
+- Behavior: Returns creators whose task count is at least a runtime threshold.
+
+## 9. Nested Aggregation
+- Query type: Nested aggregation with GROUP BY
+- Endpoint: `GET /api/reports/projects/most-content`
+- Tables: `Project`, `Content`
+- Behavior: Returns project(s) tied for the maximum content count using nested aggregate logic.
+
+## 10. Division
 - Query type: Division
-- Endpoint: GET /api/reports/projects/:projectId/full-role-coverage
-- Tables: Creator, ProjectRole, CreatorHoldsRole
-- Backend files:
-  - appController.js: lines 76-86
-  - appService.js: lines 248-279
-- Frontend files:
-  - index.html: lines 42-58
-  - scripts.js: lines 76-114, 179-197, 269-289, 464-468, 498
-- What it does: Find creators who cover all roles for a selected project.
-
-## 4. Nested Aggregation
-- Query type: Nested Aggregation with GROUP BY
-- Endpoint: GET /api/reports/projects/most-content
-- Tables: Project, Content
-- Backend files:
-  - appController.js: lines 88-91
-  - appService.js: lines 281-311
-- Frontend files:
-  - index.html: lines 61-73
-  - scripts.js: lines 199-212, 291-304, 499
-- What it does: Find the project(s) with the largest number of content items.
+- Endpoint: `GET /api/reports/projects/:projectId/full-role-coverage`
+- Tables: `Creator`, `ProjectRole`, `CreatorHoldsRole`
+- Behavior: Finds creators who hold all roles required by the selected project.

@@ -11,6 +11,55 @@ let currentProjectId = null;
 let currentContentId = null;
 let selectedProjectionColumns = [];
 
+function scrollToSection(sectionId) {
+    const section = document.getElementById(sectionId);
+
+    if (!section) {
+        return;
+    }
+
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function updateWorkflowStatus(stepMessage = '') {
+    const projectPill = document.getElementById('selected-project-pill');
+    const contentPill = document.getElementById('selected-content-pill');
+    const stepLabel = document.getElementById('workflow-step-label');
+
+    if (projectPill) {
+        projectPill.textContent = Number.isInteger(currentProjectId)
+            ? `Project #${currentProjectId} selected`
+            : 'No project selected';
+    }
+
+    if (contentPill) {
+        contentPill.textContent = Number.isInteger(currentContentId)
+            ? `Content #${currentContentId} open`
+            : 'No content selected';
+    }
+
+    if (!stepLabel) {
+        return;
+    }
+
+    if (stepMessage) {
+        stepLabel.textContent = stepMessage;
+        return;
+    }
+
+    if (!Number.isInteger(currentProjectId)) {
+        stepLabel.textContent = 'Start by loading projects, then open one to continue.';
+        return;
+    }
+
+    if (!Number.isInteger(currentContentId)) {
+        stepLabel.textContent = `Project ${currentProjectId} is active. Open a content item to load the workspace.`;
+        return;
+    }
+
+    stepLabel.textContent = `Workspace is focused on content ${currentContentId}. You can now run reports or inspect history.`;
+}
+
 function extractData(payload) {
     if (payload && typeof payload === 'object' && payload !== null && 'data' in payload) {
         return payload.data;
@@ -416,6 +465,7 @@ function clearContentTable() {
         true
     );
     setFeedback('content-feedback', 'Select a project to load its content items.', 'info');
+    updateWorkflowStatus('Start by loading projects, then open one to continue.');
 }
 
 function clearContentWorkspace() {
@@ -460,6 +510,7 @@ function clearContentWorkspace() {
         'info'
     );
     highlightSelectedContentRow();
+    updateWorkflowStatus();
 }
 
 function renderFullRoleCoverageReport(creators) {
@@ -522,9 +573,10 @@ async function loadContents(projectId) {
     setFeedback('content-feedback', `Loading content for project ${projectId}...`, 'info');
     setFeedback('projection-feedback', '', 'info');
     clearContentWorkspace();
+    updateWorkflowStatus(`Loading content list for project ${projectId}...`);
 
     try {
-        const contentPayload = await fetchJson(`/api/projects/${projectId}/contents`);
+        const contentPayload = await fetchJson(`/api/projects/${projectId}/content`);
         const contents = extractData(contentPayload);
 
         renderContentTable(
@@ -540,6 +592,8 @@ async function loadContents(projectId) {
                 : `Project ${projectId} does not have any content items yet.`,
             contents.length > 0 ? 'success' : 'info'
         );
+        updateWorkflowStatus(`Project ${projectId} loaded. Pick a content row and open its workspace.`);
+        scrollToSection('content-section');
     } catch (error) {
         renderContentTable(
             ['content_id', 'title', 'content_type', 'planned_publish_date', 'current_state'],
@@ -547,6 +601,7 @@ async function loadContents(projectId) {
             true
         );
         setFeedback('content-feedback', error.message || 'Unable to load content items.', 'error');
+        updateWorkflowStatus(`Project ${projectId} was selected, but content could not be loaded.`);
     }
 }
 
@@ -578,6 +633,7 @@ async function deleteProject(projectId) {
         clearMostContentProjectReport();
         await loadProjects();
         setFeedback('project-feedback', successMessage, 'success');
+        updateWorkflowStatus();
     } catch (error) {
         setFeedback('project-feedback', error.message || 'Unable to delete the project.', 'error');
     }
@@ -604,6 +660,8 @@ async function runFullRoleCoverageReport() {
                 : `No creator currently covers every role for project ${projectId}.`,
             creators.length > 0 ? 'success' : 'info'
         );
+        updateWorkflowStatus(`Role coverage report completed for project ${projectId}.`);
+        scrollToSection('report-section');
     } catch (error) {
         renderFullRoleCoverageReport([]);
         setFeedback('report-feedback', error.message || 'Unable to run the role coverage report.', 'error');
@@ -624,6 +682,8 @@ async function runMostContentProjectReport() {
                 : 'No projects are available for this report.',
             projects.length > 0 ? 'success' : 'info'
         );
+        updateWorkflowStatus('Most-content report completed.');
+        scrollToSection('report-section');
     } catch (error) {
         renderMostContentProjectReport([]);
         setFeedback('report-feedback', error.message || 'Unable to run the most-content report.', 'error');
@@ -644,7 +704,7 @@ async function applyContentProjection() {
     setFeedback('projection-feedback', 'Applying projected content view...', 'info');
 
     try {
-        const responsePayload = await fetchJson('/api/contents/projection', {
+        const responsePayload = await fetchJson('/api/query/content-projection', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -664,6 +724,7 @@ async function applyContentProjection() {
             'Projection applied. This table view is read-only; reload the project contents to reopen a workspace.',
             'success'
         );
+        updateWorkflowStatus(`Projection applied for project ${currentProjectId}. Restore default view to reopen workspace actions.`);
     } catch (error) {
         setFeedback('projection-feedback', error.message || 'Unable to apply the selected projection.', 'error');
     }
@@ -677,6 +738,7 @@ async function restoreDefaultContentView() {
 
     await loadContents(currentProjectId);
     setFeedback('projection-feedback', 'Restored the default content view with workspace actions.', 'success');
+    updateWorkflowStatus();
 }
 
 function derivePublishNote(content, publishRecords) {
@@ -820,6 +882,7 @@ async function loadContentWorkspace(contentId) {
     currentContentId = Number(contentId);
     highlightSelectedContentRow();
     setFeedback('workspace-feedback', `Loading workspace for content ${contentId}...`, 'info');
+    updateWorkflowStatus(`Loading workspace for content ${contentId}...`);
 
     try {
         const [
@@ -829,11 +892,11 @@ async function loadContentWorkspace(contentId) {
             assetsPayload,
             publishPayload
         ] = await Promise.all([
-            fetchJson(`/api/contents/${contentId}`),
-            fetchJson(`/api/contents/${contentId}/revisions`),
-            fetchJson(`/api/contents/${contentId}/comments`),
-            fetchJson(`/api/contents/${contentId}/assets`),
-            fetchJson(`/api/contents/${contentId}/publish-records`)
+            fetchJson(`/api/content/${contentId}`),
+            fetchJson(`/api/content/${contentId}/revisions`),
+            fetchJson(`/api/content/${contentId}/comments`),
+            fetchJson(`/api/content/${contentId}/assets`),
+            fetchJson(`/api/content/${contentId}/publish-records`)
         ]);
 
         populateWorkspace(
@@ -843,6 +906,8 @@ async function loadContentWorkspace(contentId) {
             extractData(assetsPayload),
             extractData(publishPayload)
         );
+        updateWorkflowStatus(`Workspace loaded for content ${contentId}. You can review details and run reports.`);
+        scrollToSection('workspace-section');
     } catch (error) {
         clearContentWorkspace();
         setFeedback('workspace-feedback', error.message || 'Unable to load the content workspace.', 'error');
@@ -957,6 +1022,7 @@ window.onload = function() {
     clearFullRoleCoverageReport();
     clearMostContentProjectReport();
     updateProjectionOrderDisplay();
+    updateWorkflowStatus('Start by loading projects, then open one to continue.');
 
     document.getElementById('load-projects').addEventListener('click', loadProjects);
     document.getElementById('projects-table').addEventListener('click', (event) => {

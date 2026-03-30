@@ -87,11 +87,9 @@ These support the hardcoded milestone queries while still running on live data.
   - GROUP BY with HAVING
 - `GET /api/reports/projects-with-min-content?minCount=`
   - GROUP BY with HAVING
-- `GET /api/reports/creators-above-average-task-count`
+- `GET /api/reports/projects/most-content`
   - Nested aggregation
-- `GET /api/reports/projects-above-average-content-count`
-  - Nested aggregation
-- `GET /api/reports/creators-with-all-project-roles?projectId=`
+- `GET /api/reports/projects/:projectId/full-role-coverage`
   - Division
 
 ## Planned Query-to-Endpoint Mapping
@@ -106,8 +104,8 @@ These support the hardcoded milestone queries while still running on live data.
 | Join | `GET /api/tasks/joined` |
 | Aggregation with GROUP BY | `GET /api/reports/tasks-per-creator` |
 | Aggregation with HAVING | `GET /api/reports/creators-with-min-tasks` |
-| Nested Aggregation | `GET /api/reports/creators-above-average-task-count` |
-| Division | `GET /api/reports/creators-with-all-project-roles` |
+| Nested Aggregation | `GET /api/reports/projects/most-content` |
+| Division | `GET /api/reports/projects/:projectId/full-role-coverage` |
 
 ## Implementation Sequence
 We will implement the API in phases so that early progress remains useful even if small route or UI details change later.

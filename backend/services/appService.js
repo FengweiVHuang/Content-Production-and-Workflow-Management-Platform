@@ -26,6 +26,14 @@ const CONTENT_PROJECTION_COLUMNS = {
     current_state: 'current_state'
 };
 
+const TASK_STATUS_ORDER = {
+    'Not Started': 1,
+    Drafting: 2,
+    Review: 3,
+    Scheduled: 4,
+    Completed: 5
+};
+
 // initialize connection pool
 async function initializeConnectionPool() {
     try {
@@ -60,7 +68,7 @@ process
 async function withOracleDB(action) {
     let connection;
     try {
-        connection = await oracledb.getConnection(); // Gets a connection from the default pool 
+        connection = await oracledb.getConnection(); // Gets a connection from the default pool
         return await action(connection);
     } catch (err) {
         console.error(err);
@@ -79,9 +87,8 @@ async function withOracleDB(action) {
 
 // ----------------------------------------------------------
 // Core functions for database operations
-// Modify these functions, especially the SQL queries, based on your project's requirements and design.
 async function testOracleConnection() {
-    return await withOracleDB(async (connection) => {
+    return await withOracleDB(async () => {
         return true;
     }).catch(() => {
         return false;
@@ -130,6 +137,51 @@ function formatContentFieldValue(columnName, value) {
     return value;
 }
 
+function normalizeTaskStatusOrder(taskStatus) {
+    if (!taskStatus) {
+        return null;
+    }
+
+    return TASK_STATUS_ORDER[taskStatus] || null;
+}
+
+function buildTaskFilterClause(filters, binds, tableAlias) {
+    const aliasPrefix = tableAlias ? `${tableAlias}.` : '';
+    const clauses = [];
+
+    if (filters.contentId) {
+        clauses.push(`${aliasPrefix}content_id = :contentId`);
+        binds.contentId = filters.contentId;
+    }
+
+    if (filters.creatorId) {
+        clauses.push(`${aliasPrefix}creator_id = :creatorId`);
+        binds.creatorId = filters.creatorId;
+    }
+
+    if (filters.taskStatus) {
+        clauses.push(`${aliasPrefix}task_status = :taskStatus`);
+        binds.taskStatus = filters.taskStatus;
+    }
+
+    if (filters.priority) {
+        clauses.push(`${aliasPrefix}priority = :priority`);
+        binds.priority = filters.priority;
+    }
+
+    if (filters.dueBefore) {
+        clauses.push(`${aliasPrefix}due_date <= TO_DATE(:dueBefore, 'YYYY-MM-DD')`);
+        binds.dueBefore = filters.dueBefore;
+    }
+
+    if (clauses.length === 0) {
+        return '';
+    }
+
+    const logicalOperator = String(filters.logic || 'and').toLowerCase() === 'or' ? ' OR ' : ' AND ';
+    return `WHERE ${clauses.join(logicalOperator)}`;
+}
+
 async function projectExistsById(projectId) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
@@ -156,6 +208,101 @@ async function contentExistsById(contentId) {
             { contentId }
         );
 
+        return result.rows.length > 0;
+    });
+}
+
+async function creatorExistsById(creatorId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT 1
+            FROM Creator
+            WHERE creator_id = :creatorId
+            `,
+            { creatorId }
+        );
+
+        return result.rows.length > 0;
+    });
+}
+
+async function taskStatusExists(taskStatus) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT 1
+            FROM TaskStatus
+            WHERE task_status = :taskStatus
+            `,
+            { taskStatus }
+        );
+
+        return result.rows.length > 0;
+    });
+}
+
+async function taskExistsById(taskId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT 1
+            FROM Task
+            WHERE task_id = :taskId
+            `,
+            { taskId }
+        );
+
+        return result.rows.length > 0;
+    });
+}
+
+async function fetchTaskById(taskId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT task_id, content_id, creator_id, task_name, priority, due_date, task_status
+            FROM Task
+            WHERE task_id = :taskId
+            `,
+            { taskId },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        if (!result.rows || result.rows.length === 0) {
+            return null;
+        }
+
+        const task = result.rows[0];
+        return {
+            task_id: task.TASK_ID,
+            content_id: task.CONTENT_ID,
+            creator_id: task.CREATOR_ID,
+            task_name: task.TASK_NAME,
+            priority: task.PRIORITY,
+            due_date: formatOracleDate(task.DUE_DATE),
+            task_status: task.TASK_STATUS,
+            status_rank: normalizeTaskStatusOrder(task.TASK_STATUS)
+        };
+    });
+}
+
+async function taskNameExistsForContent(contentId, taskName, excludeTaskId = null) {
+    return await withOracleDB(async (connection) => {
+        const binds = { contentId, taskName };
+        let sql = `
+            SELECT 1
+            FROM Task
+            WHERE content_id = :contentId
+              AND task_name = :taskName
+        `;
+
+        if (excludeTaskId) {
+            sql += ' AND task_id <> :excludeTaskId';
+            binds.excludeTaskId = excludeTaskId;
+        }
+
+        const result = await connection.execute(sql, binds);
         return result.rows.length > 0;
     });
 }
@@ -288,14 +435,20 @@ async function fetchRevisionsByContentId(contentId) {
                    r.duration_sec,
                    r.summary,
                    r.export_path,
-                   COUNT(cc.comment_id) AS comment_count,
-                   NVL(SUM(CASE WHEN cc.resolved_flag = 0 THEN 1 ELSE 0 END), 0) AS open_comment_count
+                   NVL(cc_agg.comment_count, 0) AS comment_count,
+                   NVL(cc_agg.open_comment_count, 0) AS open_comment_count
             FROM Revision r
-            LEFT JOIN ContentComment cc
-                ON cc.content_id = r.content_id
-               AND cc.rev_id = r.rev_id
+            LEFT JOIN (
+                SELECT content_id,
+                       rev_id,
+                       COUNT(*) AS comment_count,
+                       SUM(CASE WHEN resolved_flag = 0 THEN 1 ELSE 0 END) AS open_comment_count
+                FROM ContentComment
+                GROUP BY content_id, rev_id
+            ) cc_agg
+                ON cc_agg.content_id = r.content_id
+               AND cc_agg.rev_id = r.rev_id
             WHERE r.content_id = :contentId
-            GROUP BY r.rev_id, r.created_at, r.duration_sec, r.summary, r.export_path
             ORDER BY r.created_at DESC, r.rev_id DESC
             `,
             { contentId },
@@ -381,6 +534,39 @@ async function fetchAssetsByContentId(contentId) {
     });
 }
 
+async function fetchAssetsFromDb() {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT a.asset_id,
+                   a.file_path,
+                   a.file_extension,
+                   et.asset_type,
+                   a.upload_time,
+                   a.size_mb,
+                   COUNT(cua.content_id) AS linked_content_count
+            FROM Asset a
+            JOIN ExtensionType et ON et.file_extension = a.file_extension
+            LEFT JOIN ContentUsesAsset cua ON cua.asset_id = a.asset_id
+            GROUP BY a.asset_id, a.file_path, a.file_extension, et.asset_type, a.upload_time, a.size_mb
+            ORDER BY a.asset_id
+            `,
+            [],
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((asset) => ({
+            asset_id: asset.ASSET_ID,
+            file_path: asset.FILE_PATH,
+            file_extension: asset.FILE_EXTENSION,
+            asset_type: asset.ASSET_TYPE,
+            upload_time: formatOracleTimestamp(asset.UPLOAD_TIME),
+            size_mb: Number(asset.SIZE_MB),
+            linked_content_count: Number(asset.LINKED_CONTENT_COUNT)
+        }));
+    });
+}
+
 async function fetchPublishRecordsByContentId(contentId) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
@@ -452,6 +638,166 @@ async function projectContentsByColumns(projectId, columns) {
     });
 }
 
+async function fetchTasks(filters) {
+    const binds = {};
+    const whereClause = buildTaskFilterClause(filters, binds, 't');
+
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT t.task_id,
+                   t.content_id,
+                   t.creator_id,
+                   t.task_name,
+                   t.priority,
+                   t.due_date,
+                   t.task_status,
+                   ts.status_rank
+            FROM Task t
+            JOIN TaskStatus ts ON ts.task_status = t.task_status
+            ${whereClause}
+            ORDER BY ts.status_rank, t.priority, t.due_date, t.task_id
+            `,
+            binds,
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((task) => ({
+            task_id: task.TASK_ID,
+            content_id: task.CONTENT_ID,
+            creator_id: task.CREATOR_ID,
+            task_name: task.TASK_NAME,
+            priority: task.PRIORITY,
+            due_date: formatOracleDate(task.DUE_DATE),
+            task_status: task.TASK_STATUS,
+            status_rank: task.STATUS_RANK
+        }));
+    });
+}
+
+async function fetchJoinedTasks(filters) {
+    const binds = {};
+    const whereClause = buildTaskFilterClause(filters, binds, 't');
+
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT t.task_id,
+                   t.task_name,
+                   t.priority,
+                   t.due_date,
+                   t.task_status,
+                   ts.status_rank,
+                   c.content_id,
+                   c.title AS content_title,
+                   c.content_type,
+                   p.project_id,
+                   p.title AS project_title,
+                   cr.creator_id,
+                   cr.name AS creator_name,
+                   cr.email AS creator_email
+            FROM Task t
+            JOIN Content c ON c.content_id = t.content_id
+            JOIN Project p ON p.project_id = c.project_id
+            JOIN Creator cr ON cr.creator_id = t.creator_id
+            JOIN TaskStatus ts ON ts.task_status = t.task_status
+            ${whereClause}
+            ORDER BY ts.status_rank, t.priority, t.due_date, t.task_id
+            `,
+            binds,
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((row) => ({
+            task_id: row.TASK_ID,
+            task_name: row.TASK_NAME,
+            priority: row.PRIORITY,
+            due_date: formatOracleDate(row.DUE_DATE),
+            task_status: row.TASK_STATUS,
+            status_rank: row.STATUS_RANK,
+            content_id: row.CONTENT_ID,
+            content_title: row.CONTENT_TITLE,
+            content_type: row.CONTENT_TYPE,
+            project_id: row.PROJECT_ID,
+            project_title: row.PROJECT_TITLE,
+            creator_id: row.CREATOR_ID,
+            creator_name: row.CREATOR_NAME,
+            creator_email: row.CREATOR_EMAIL
+        }));
+    });
+}
+
+async function createTask(payload) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            INSERT INTO Task (task_id, content_id, creator_id, task_name, priority, due_date, task_status)
+            VALUES (:taskId, :contentId, :creatorId, :taskName, :priority, TO_DATE(:dueDate, 'YYYY-MM-DD'), :taskStatus)
+            `,
+            {
+                taskId: payload.task_id,
+                contentId: payload.content_id,
+                creatorId: payload.creator_id,
+                taskName: payload.task_name,
+                priority: payload.priority,
+                dueDate: payload.due_date || null,
+                taskStatus: payload.task_status
+            },
+            { autoCommit: true }
+        );
+
+        return result.rowsAffected && result.rowsAffected > 0;
+    });
+}
+
+async function updateTask(taskId, updatePayload) {
+    const setClauses = [];
+    const binds = { taskId };
+
+    if (updatePayload.creator_id !== undefined) {
+        setClauses.push('creator_id = :creatorId');
+        binds.creatorId = updatePayload.creator_id;
+    }
+
+    if (updatePayload.task_name !== undefined) {
+        setClauses.push('task_name = :taskName');
+        binds.taskName = updatePayload.task_name;
+    }
+
+    if (updatePayload.priority !== undefined) {
+        setClauses.push('priority = :priority');
+        binds.priority = updatePayload.priority;
+    }
+
+    if (updatePayload.due_date !== undefined) {
+        setClauses.push('due_date = TO_DATE(:dueDate, \'YYYY-MM-DD\')');
+        binds.dueDate = updatePayload.due_date;
+    }
+
+    if (updatePayload.task_status !== undefined) {
+        setClauses.push('task_status = :taskStatus');
+        binds.taskStatus = updatePayload.task_status;
+    }
+
+    if (setClauses.length === 0) {
+        return false;
+    }
+
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            UPDATE Task
+            SET ${setClauses.join(', ')}
+            WHERE task_id = :taskId
+            `,
+            binds,
+            { autoCommit: true }
+        );
+
+        return result.rowsAffected && result.rowsAffected > 0;
+    });
+}
+
 async function deleteProjectById(projectId) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
@@ -464,6 +810,55 @@ async function deleteProjectById(projectId) {
         );
 
         return result.rowsAffected && result.rowsAffected > 0;
+    });
+}
+
+async function fetchTasksPerCreator() {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT c.creator_id,
+                   c.name,
+                   COUNT(t.task_id) AS task_count
+            FROM Creator c
+            LEFT JOIN Task t ON t.creator_id = c.creator_id
+            GROUP BY c.creator_id, c.name
+            ORDER BY task_count DESC, c.creator_id
+            `,
+            [],
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((row) => ({
+            creator_id: row.CREATOR_ID,
+            name: row.NAME,
+            task_count: Number(row.TASK_COUNT)
+        }));
+    });
+}
+
+async function fetchCreatorsWithMinTasks(minCount) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT c.creator_id,
+                   c.name,
+                   COUNT(t.task_id) AS task_count
+            FROM Creator c
+            JOIN Task t ON t.creator_id = c.creator_id
+            GROUP BY c.creator_id, c.name
+            HAVING COUNT(t.task_id) >= :minCount
+            ORDER BY task_count DESC, c.creator_id
+            `,
+            { minCount },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        return result.rows.map((row) => ({
+            creator_id: row.CREATOR_ID,
+            name: row.NAME,
+            task_count: Number(row.TASK_COUNT)
+        }));
     });
 }
 
@@ -540,12 +935,12 @@ async function fetchDemotableFromDb() {
 async function initiateDemotable() {
     return await withOracleDB(async (connection) => {
         try {
-            await connection.execute(`DROP TABLE DEMOTABLE`);
-        } catch(err) {
+            await connection.execute('DROP TABLE DEMOTABLE');
+        } catch (err) {
             console.log('Table might not exist, proceeding to create...');
         }
 
-        const result = await connection.execute(`
+        await connection.execute(`
             CREATE TABLE DEMOTABLE (
                 id NUMBER PRIMARY KEY,
                 name VARCHAR2(20)
@@ -560,7 +955,7 @@ async function initiateDemotable() {
 async function insertDemotable(id, name) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
-            `INSERT INTO DEMOTABLE (id, name) VALUES (:id, :name)`,
+            'INSERT INTO DEMOTABLE (id, name) VALUES (:id, :name)',
             [id, name],
             { autoCommit: true }
         );
@@ -574,7 +969,7 @@ async function insertDemotable(id, name) {
 async function updateNameDemotable(oldName, newName) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
-            `UPDATE DEMOTABLE SET name=:newName where name=:oldName`,
+            'UPDATE DEMOTABLE SET name=:newName where name=:oldName',
             [newName, oldName],
             { autoCommit: true }
         );
@@ -598,20 +993,32 @@ module.exports = {
     testOracleConnection,
     projectExistsById,
     contentExistsById,
+    creatorExistsById,
+    taskStatusExists,
+    taskExistsById,
+    fetchTaskById,
+    taskNameExistsForContent,
     fetchProjectsFromDb,
     fetchContentsByProjectId,
     fetchContentDetailById,
     fetchRevisionsByContentId,
     fetchCommentsByContentId,
     fetchAssetsByContentId,
+    fetchAssetsFromDb,
     fetchPublishRecordsByContentId,
     projectContentsByColumns,
+    fetchTasks,
+    fetchJoinedTasks,
+    createTask,
+    updateTask,
     deleteProjectById,
+    fetchTasksPerCreator,
+    fetchCreatorsWithMinTasks,
     fetchCreatorsWithFullRoleCoverage,
     fetchProjectsWithMostContent,
     fetchDemotableFromDb,
-    initiateDemotable, 
-    insertDemotable, 
-    updateNameDemotable, 
+    initiateDemotable,
+    insertDemotable,
+    updateNameDemotable,
     countDemotable
 };

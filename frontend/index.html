@@ -12,7 +12,7 @@
             <div>
                 <p class="eyebrow">CPSC 304 Group 79</p>
                 <h1>Content Workflow Manager</h1>
-                <p class="hero-copy">Review projects, inspect content history, and surface publishing context from one workspace.</p>
+                <p class="hero-copy">A guided workspace for project browsing, content inspection, and milestone reports.</p>
             </div>
             <div class="status-card">
                 <span class="status-label">Database Connection</span>
@@ -23,14 +23,30 @@
             </div>
         </header>
 
+        <nav class="workflow-nav" aria-label="Workflow Navigation">
+            <a href="#project-section">1. Projects</a>
+            <a href="#content-section">2. Content</a>
+            <a href="#workspace-section">3. Workspace</a>
+            <a href="#report-section">4. Reports</a>
+            <a href="#legacy-section">Legacy</a>
+        </nav>
+
+        <section class="workflow-status" aria-live="polite">
+            <div class="status-pill-row">
+                <span class="status-pill" id="selected-project-pill">No project selected</span>
+                <span class="status-pill" id="selected-content-pill">No content selected</span>
+            </div>
+            <p class="workflow-step" id="workflow-step-label">Start by loading projects, then open one to continue.</p>
+        </section>
+
         <main class="page-layout">
-            <section class="app-panel">
+            <section class="app-panel" id="project-section">
                 <div class="section-heading">
                     <div>
-                        <p class="eyebrow">Projects</p>
+                        <p class="eyebrow">Step 1</p>
                         <h2>Project Browser</h2>
                     </div>
-                    <p>Load a project before opening a content workspace.</p>
+                    <p>Pick a project first. All downstream views follow this selection.</p>
                 </div>
                 <div class="toolbar">
                     <button id="load-projects" type="button">Refresh Projects</button>
@@ -52,263 +68,261 @@
                 </div>
             </section>
 
-            <section class="workspace-layout">
-                <section class="app-panel">
-                    <div class="section-heading">
-                        <div>
-                            <p class="eyebrow">Content</p>
-                            <h2>Content List</h2>
-                        </div>
-                        <p>Use the default view to open a workspace, or switch to a projection for a cleaner read-only table.</p>
-                    </div>
-
-                    <div id="content-projection-controls" class="projection-card">
-                        <p class="help-copy">Select projection columns in the exact order you want to display them.</p>
-                        <div class="projection-list">
-                            <label><input type="checkbox" class="projection-column" value="content_id"> Content ID</label>
-                            <label><input type="checkbox" class="projection-column" value="project_id"> Project ID</label>
-                            <label><input type="checkbox" class="projection-column" value="title"> Title</label>
-                            <label><input type="checkbox" class="projection-column" value="content_type"> Content Type</label>
-                            <label><input type="checkbox" class="projection-column" value="planned_publish_date"> Planned Publish Date</label>
-                            <label><input type="checkbox" class="projection-column" value="current_state"> Current State</label>
-                        </div>
-                        <p id="projection-order-display" class="subtle-text">Selected order: none</p>
-                        <div class="toolbar">
-                            <button id="apply-content-projection" type="button">Apply Projection</button>
-                            <button id="reset-content-view" class="secondary-button" type="button">Restore Default View</button>
-                        </div>
-                        <div id="projection-feedback" class="feedback" hidden></div>
-                    </div>
-
-                    <div class="table-shell">
-                        <table id="contents-table">
-                            <thead>
-                                <tr>
-                                    <th>Content ID</th>
-                                    <th>Title</th>
-                                    <th>Content Type</th>
-                                    <th>Planned Publish Date</th>
-                                    <th>Current State</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody></tbody>
-                        </table>
-                    </div>
-                    <div id="content-feedback" class="feedback" hidden></div>
-                </section>
-
-                <section class="app-panel workspace-panel">
-                    <div class="section-heading">
-                        <div>
-                            <p class="eyebrow">Revision / Comment / Asset / Publish</p>
-                            <h2 id="workspace-title">Select a content item</h2>
-                        </div>
-                        <p id="workspace-subtitle">History, review feedback, linked assets, and publish records will appear here.</p>
-                    </div>
-
-                    <div id="workspace-feedback" class="feedback" hidden></div>
-
-                    <div class="workspace-overview">
-                        <article class="context-card">
-                            <h3>Content Overview</h3>
-                            <dl class="detail-grid">
-                                <div>
-                                    <dt>Content ID</dt>
-                                    <dd id="detail-content-id">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Project ID</dt>
-                                    <dd id="detail-project-id">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Project Title</dt>
-                                    <dd id="detail-project-title">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Project Status</dt>
-                                    <dd id="detail-project-status">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Content Title</dt>
-                                    <dd id="detail-title">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Content Type</dt>
-                                    <dd id="detail-content-type">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Planned Publish Date</dt>
-                                    <dd id="detail-planned-publish-date">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Current State</dt>
-                                    <dd id="detail-current-state">—</dd>
-                                </div>
-                                <div class="detail-span">
-                                    <dt>Project Description</dt>
-                                    <dd id="detail-project-description">—</dd>
-                                </div>
-                            </dl>
-                        </article>
-
-                        <article class="context-card">
-                            <h3>Publishing Context</h3>
-                            <dl class="detail-grid">
-                                <div>
-                                    <dt>Latest Revision</dt>
-                                    <dd id="detail-latest-revision-at">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Latest Publish</dt>
-                                    <dd id="detail-latest-publish-time">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Open Comments</dt>
-                                    <dd id="detail-open-comments">—</dd>
-                                </div>
-                                <div>
-                                    <dt>Escalated Open Comments</dt>
-                                    <dd id="detail-escalated-comments">—</dd>
-                                </div>
-                                <div class="detail-span">
-                                    <dt>Publishing Note</dt>
-                                    <dd id="detail-publish-note">—</dd>
-                                </div>
-                            </dl>
-                        </article>
-                    </div>
-
-                    <div class="metric-grid">
-                        <article class="metric-card">
-                            <p class="metric-label">Revisions</p>
-                            <p class="metric-value" id="metric-revision-count">0</p>
-                        </article>
-                        <article class="metric-card">
-                            <p class="metric-label">Comments</p>
-                            <p class="metric-value" id="metric-comment-count">0</p>
-                        </article>
-                        <article class="metric-card">
-                            <p class="metric-label">Open Comments</p>
-                            <p class="metric-value" id="metric-unresolved-comment-count">0</p>
-                        </article>
-                        <article class="metric-card">
-                            <p class="metric-label">Linked Assets</p>
-                            <p class="metric-value" id="metric-asset-count">0</p>
-                        </article>
-                        <article class="metric-card">
-                            <p class="metric-label">Publish Records</p>
-                            <p class="metric-value" id="metric-publish-count">0</p>
-                        </article>
-                    </div>
-
-                    <div class="workspace-grid">
-                        <section class="subpanel">
-                            <div class="subpanel-heading">
-                                <div>
-                                    <h3>Revision History</h3>
-                                    <p>Track exported cuts and review load per revision.</p>
-                                </div>
-                            </div>
-                            <div class="table-shell compact">
-                                <table id="revisions-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Revision</th>
-                                            <th>Created At</th>
-                                            <th>Duration</th>
-                                            <th>Summary</th>
-                                            <th>Export Path</th>
-                                            <th>Comment Load</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody></tbody>
-                                </table>
-                            </div>
-                        </section>
-
-                        <section class="subpanel">
-                            <div class="subpanel-heading">
-                                <div>
-                                    <h3>Review Comments</h3>
-                                    <p>See severity, escalation, and resolution status at a glance.</p>
-                                </div>
-                            </div>
-                            <div class="table-shell compact">
-                                <table id="comments-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Comment ID</th>
-                                            <th>Revision</th>
-                                            <th>Created At</th>
-                                            <th>Severity</th>
-                                            <th>Escalation</th>
-                                            <th>Status</th>
-                                            <th>Comment</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody></tbody>
-                                </table>
-                            </div>
-                        </section>
-
-                        <section class="subpanel">
-                            <div class="subpanel-heading">
-                                <div>
-                                    <h3>Linked Assets</h3>
-                                    <p>Inspect the files used by this content and the usage window.</p>
-                                </div>
-                            </div>
-                            <div class="table-shell compact">
-                                <table id="assets-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Asset ID</th>
-                                            <th>Type</th>
-                                            <th>Usage Window</th>
-                                            <th>Uploaded</th>
-                                            <th>Size</th>
-                                            <th>Path</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody></tbody>
-                                </table>
-                            </div>
-                        </section>
-
-                        <section class="subpanel">
-                            <div class="subpanel-heading">
-                                <div>
-                                    <h3>Publish History</h3>
-                                    <p>Expose platform, visibility, and release links in one place.</p>
-                                </div>
-                            </div>
-                            <div class="table-shell compact">
-                                <table id="publish-records-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Publish ID</th>
-                                            <th>Platform</th>
-                                            <th>Published At</th>
-                                            <th>Visibility</th>
-                                            <th>URL</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody></tbody>
-                                </table>
-                            </div>
-                        </section>
-                    </div>
-                </section>
-            </section>
-
-            <section class="app-panel">
+            <section class="app-panel" id="content-section">
                 <div class="section-heading">
                     <div>
-                        <p class="eyebrow">Reports</p>
+                        <p class="eyebrow">Step 2</p>
+                        <h2>Content List</h2>
+                    </div>
+                    <p>Review content records, apply projection, and open one item in the workspace.</p>
+                </div>
+
+                <div id="content-projection-controls" class="projection-card">
+                    <p class="help-copy">Select projection columns in the exact order you want to display them.</p>
+                    <div class="projection-list">
+                        <label><input type="checkbox" class="projection-column" value="content_id"> Content ID</label>
+                        <label><input type="checkbox" class="projection-column" value="project_id"> Project ID</label>
+                        <label><input type="checkbox" class="projection-column" value="title"> Title</label>
+                        <label><input type="checkbox" class="projection-column" value="content_type"> Content Type</label>
+                        <label><input type="checkbox" class="projection-column" value="planned_publish_date"> Planned Publish Date</label>
+                        <label><input type="checkbox" class="projection-column" value="current_state"> Current State</label>
+                    </div>
+                    <p id="projection-order-display" class="subtle-text">Selected order: none</p>
+                    <div class="toolbar">
+                        <button id="apply-content-projection" type="button">Apply Projection</button>
+                        <button id="reset-content-view" class="secondary-button" type="button">Restore Default View</button>
+                    </div>
+                    <div id="projection-feedback" class="feedback" hidden></div>
+                </div>
+
+                <div class="table-shell">
+                    <table id="contents-table">
+                        <thead>
+                            <tr>
+                                <th>Content ID</th>
+                                <th>Title</th>
+                                <th>Content Type</th>
+                                <th>Planned Publish Date</th>
+                                <th>Current State</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div id="content-feedback" class="feedback" hidden></div>
+            </section>
+
+            <section class="app-panel workspace-panel" id="workspace-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Step 3</p>
+                        <h2 id="workspace-title">Select a content item</h2>
+                    </div>
+                    <p id="workspace-subtitle">History, review feedback, linked assets, and publish records will appear here.</p>
+                </div>
+
+                <div id="workspace-feedback" class="feedback" hidden></div>
+
+                <div class="workspace-overview">
+                    <article class="context-card">
+                        <h3>Content Overview</h3>
+                        <dl class="detail-grid">
+                            <div>
+                                <dt>Content ID</dt>
+                                <dd id="detail-content-id">—</dd>
+                            </div>
+                            <div>
+                                <dt>Project ID</dt>
+                                <dd id="detail-project-id">—</dd>
+                            </div>
+                            <div>
+                                <dt>Project Title</dt>
+                                <dd id="detail-project-title">—</dd>
+                            </div>
+                            <div>
+                                <dt>Project Status</dt>
+                                <dd id="detail-project-status">—</dd>
+                            </div>
+                            <div>
+                                <dt>Content Title</dt>
+                                <dd id="detail-title">—</dd>
+                            </div>
+                            <div>
+                                <dt>Content Type</dt>
+                                <dd id="detail-content-type">—</dd>
+                            </div>
+                            <div>
+                                <dt>Planned Publish Date</dt>
+                                <dd id="detail-planned-publish-date">—</dd>
+                            </div>
+                            <div>
+                                <dt>Current State</dt>
+                                <dd id="detail-current-state">—</dd>
+                            </div>
+                            <div class="detail-span">
+                                <dt>Project Description</dt>
+                                <dd id="detail-project-description">—</dd>
+                            </div>
+                        </dl>
+                    </article>
+
+                    <article class="context-card">
+                        <h3>Publishing Context</h3>
+                        <dl class="detail-grid">
+                            <div>
+                                <dt>Latest Revision</dt>
+                                <dd id="detail-latest-revision-at">—</dd>
+                            </div>
+                            <div>
+                                <dt>Latest Publish</dt>
+                                <dd id="detail-latest-publish-time">—</dd>
+                            </div>
+                            <div>
+                                <dt>Open Comments</dt>
+                                <dd id="detail-open-comments">—</dd>
+                            </div>
+                            <div>
+                                <dt>Escalated Open Comments</dt>
+                                <dd id="detail-escalated-comments">—</dd>
+                            </div>
+                            <div class="detail-span">
+                                <dt>Publishing Note</dt>
+                                <dd id="detail-publish-note">—</dd>
+                            </div>
+                        </dl>
+                    </article>
+                </div>
+
+                <div class="metric-grid">
+                    <article class="metric-card">
+                        <p class="metric-label">Revisions</p>
+                        <p class="metric-value" id="metric-revision-count">0</p>
+                    </article>
+                    <article class="metric-card">
+                        <p class="metric-label">Comments</p>
+                        <p class="metric-value" id="metric-comment-count">0</p>
+                    </article>
+                    <article class="metric-card">
+                        <p class="metric-label">Open Comments</p>
+                        <p class="metric-value" id="metric-unresolved-comment-count">0</p>
+                    </article>
+                    <article class="metric-card">
+                        <p class="metric-label">Linked Assets</p>
+                        <p class="metric-value" id="metric-asset-count">0</p>
+                    </article>
+                    <article class="metric-card">
+                        <p class="metric-label">Publish Records</p>
+                        <p class="metric-value" id="metric-publish-count">0</p>
+                    </article>
+                </div>
+
+                <div class="workspace-grid">
+                    <section class="subpanel">
+                        <div class="subpanel-heading">
+                            <div>
+                                <h3>Revision History</h3>
+                                <p>Track exported cuts and review load per revision.</p>
+                            </div>
+                        </div>
+                        <div class="table-shell compact">
+                            <table id="revisions-table">
+                                <thead>
+                                    <tr>
+                                        <th>Revision</th>
+                                        <th>Created At</th>
+                                        <th>Duration</th>
+                                        <th>Summary</th>
+                                        <th>Export Path</th>
+                                        <th>Comment Load</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="subpanel">
+                        <div class="subpanel-heading">
+                            <div>
+                                <h3>Review Comments</h3>
+                                <p>See severity, escalation, and resolution status at a glance.</p>
+                            </div>
+                        </div>
+                        <div class="table-shell compact">
+                            <table id="comments-table">
+                                <thead>
+                                    <tr>
+                                        <th>Comment ID</th>
+                                        <th>Revision</th>
+                                        <th>Created At</th>
+                                        <th>Severity</th>
+                                        <th>Escalation</th>
+                                        <th>Status</th>
+                                        <th>Comment</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="subpanel">
+                        <div class="subpanel-heading">
+                            <div>
+                                <h3>Linked Assets</h3>
+                                <p>Inspect the files used by this content and the usage window.</p>
+                            </div>
+                        </div>
+                        <div class="table-shell compact">
+                            <table id="assets-table">
+                                <thead>
+                                    <tr>
+                                        <th>Asset ID</th>
+                                        <th>Type</th>
+                                        <th>Usage Window</th>
+                                        <th>Uploaded</th>
+                                        <th>Size</th>
+                                        <th>Path</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="subpanel">
+                        <div class="subpanel-heading">
+                            <div>
+                                <h3>Publish History</h3>
+                                <p>Expose platform, visibility, and release links in one place.</p>
+                            </div>
+                        </div>
+                        <div class="table-shell compact">
+                            <table id="publish-records-table">
+                                <thead>
+                                    <tr>
+                                        <th>Publish ID</th>
+                                        <th>Platform</th>
+                                        <th>Published At</th>
+                                        <th>Visibility</th>
+                                        <th>URL</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <section class="app-panel" id="report-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Step 4</p>
                         <h2>Project Reports</h2>
                     </div>
-                    <p>Keep the required report flows accessible from the same page.</p>
+                    <p>Run milestone reports after selecting a project context.</p>
                 </div>
 
                 <div class="report-grid">
@@ -368,14 +382,13 @@
                 <div id="report-feedback" class="feedback" hidden></div>
             </section>
 
-            <section class="app-panel legacy-panel">
-                <div class="section-heading">
-                    <div>
-                        <p class="eyebrow">Legacy Demo</p>
-                        <h2>DemoTable Utilities</h2>
-                    </div>
-                    <p>These controls are kept for the starter scaffolding but are visually de-emphasized.</p>
-                </div>
+            <details class="app-panel legacy-panel" id="legacy-section">
+                <summary>
+                    <span>
+                        <strong>Legacy DemoTable Utilities</strong>
+                        <small>Kept for starter scaffold compatibility</small>
+                    </span>
+                </summary>
 
                 <div class="legacy-grid">
                     <section class="subpanel">
@@ -454,7 +467,7 @@
                         <div id="countResultMsg" class="mini-message"></div>
                     </section>
                 </div>
-            </section>
+            </details>
         </main>
     </div>
 
