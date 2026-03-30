@@ -563,4 +563,43 @@ VALUES (4, 4500.00, 2, 'Weekly');
 INSERT INTO Producer (creator_id, budget_limit, approval_level, meeting_freq)
 VALUES (5, 2500.00, 1, 'Monthly');
 
+-- =========================================
+-- FENGWEI ADDITIONS FOR PROJECT/CONTENT DEMO
+-- =========================================
+
+-- More content so project/content browsing and most-content report are less trivial
+INSERT INTO Content (content_id, project_id, title, content_type, planned_publish_date, current_state)
+VALUES (206, 102, 'Creator Spotlight Poster', 'Image', DATE '2025-03-06', 'Review');
+
+INSERT INTO Content (content_id, project_id, title, content_type, planned_publish_date, current_state)
+VALUES (207, 102, 'Creator Spotlight Behind-the-Scenes Clip', 'Video', DATE '2025-03-08', 'Draft');
+
+INSERT INTO Content (content_id, project_id, title, content_type, planned_publish_date, current_state)
+VALUES (208, 101, 'Spring Launch FAQ Graphic', 'Image', DATE '2025-03-04', 'Scheduled');
+
+-- Give archived project some content so cascade delete is easier to demo
+INSERT INTO Content (content_id, project_id, title, content_type, planned_publish_date, current_state)
+VALUES (209, 105, 'Winter Campaign Recap Poster', 'Image', DATE '2024-12-01', 'Archived');
+
+-- Add more roles to project 102 so division is meaningful
+INSERT INTO ProjectRole (role_id, project_id, role_name, responsibilities, skill_level_required)
+VALUES (406, 102, 'Video Editor', 'Edit creator collaboration episode content', 4);
+
+INSERT INTO ProjectRole (role_id, project_id, role_name, responsibilities, skill_level_required)
+VALUES (407, 102, 'Thumbnail Designer', 'Design thumbnail and promo visual for spotlight episode', 3);
+
+-- Optional but more realistic: make more creators members of project 102
+INSERT INTO ProjectMembership (project_id, creator_id) VALUES (102, 1);
+INSERT INTO ProjectMembership (project_id, creator_id) VALUES (102, 2);
+
+-- Make division query return non-empty and not-too-trivial results
+-- Creator 3 covers all roles in project 102
+INSERT INTO CreatorHoldsRole (creator_id, role_id) VALUES (3, 406);
+INSERT INTO CreatorHoldsRole (creator_id, role_id) VALUES (3, 407);
+
+-- Creator 1 also covers all roles in project 102
+INSERT INTO CreatorHoldsRole (creator_id, role_id) VALUES (1, 403);
+INSERT INTO CreatorHoldsRole (creator_id, role_id) VALUES (1, 406);
+INSERT INTO CreatorHoldsRole (creator_id, role_id) VALUES (1, 407);
+
 COMMIT;
