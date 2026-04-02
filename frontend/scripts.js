@@ -308,34 +308,6 @@ async function checkDbConnection() {
     }
 }
 
-async function fetchAndDisplayUsers() {
-    const tableBody = document.querySelector('#demotable tbody');
-
-    try {
-        const responseData = await fetchJson('/demotable', {
-            method: 'GET'
-        });
-        const demotableRows = extractData(responseData) || responseData.data || [];
-
-        if (!Array.isArray(demotableRows) || demotableRows.length === 0) {
-            renderEmptyRow(tableBody, 2, 'The demo table is empty.');
-            return;
-        }
-
-        tableBody.innerHTML = '';
-
-        demotableRows.forEach((user) => {
-            const row = document.createElement('tr');
-            user.forEach((field) => {
-                appendTextCell(row, field);
-            });
-            tableBody.appendChild(row);
-        });
-    } catch (error) {
-        renderEmptyRow(tableBody, 2, 'Unable to load demo table rows.');
-    }
-}
-
 function renderProjectTable(projects) {
     const tbody = document.querySelector('#projects-table tbody');
 
@@ -1518,109 +1490,9 @@ async function loadContentWorkspace(contentId) {
     }
 }
 
-async function resetDemotable() {
-    try {
-        const responseData = await fetchJson('/initiate-demotable', {
-            method: 'POST'
-        });
-
-        if (responseData.success) {
-            document.getElementById('resetResultMsg').textContent = 'demotable initiated successfully!';
-            fetchTableData();
-        } else {
-            document.getElementById('resetResultMsg').textContent = 'Error initiating demotable.';
-        }
-    } catch (error) {
-        document.getElementById('resetResultMsg').textContent = error.message || 'Error initiating demotable.';
-    }
-}
-
-async function insertDemotable(event) {
-    event.preventDefault();
-
-    const idValue = document.getElementById('insertId').value;
-    const nameValue = document.getElementById('insertName').value;
-    const messageElement = document.getElementById('insertResultMsg');
-
-    try {
-        const responseData = await fetchJson('/insert-demotable', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                id: idValue,
-                name: nameValue
-            })
-        });
-
-        if (responseData.success) {
-            messageElement.textContent = 'Data inserted successfully!';
-            fetchTableData();
-        } else {
-            messageElement.textContent = 'Error inserting data!';
-        }
-    } catch (error) {
-        messageElement.textContent = error.message || 'Error inserting data!';
-    }
-}
-
-async function updateNameDemotable(event) {
-    event.preventDefault();
-
-    const oldNameValue = document.getElementById('updateOldName').value;
-    const newNameValue = document.getElementById('updateNewName').value;
-    const messageElement = document.getElementById('updateNameResultMsg');
-
-    try {
-        const responseData = await fetchJson('/update-name-demotable', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                oldName: oldNameValue,
-                newName: newNameValue
-            })
-        });
-
-        if (responseData.success) {
-            messageElement.textContent = 'Name updated successfully!';
-            fetchTableData();
-        } else {
-            messageElement.textContent = 'Error updating name!';
-        }
-    } catch (error) {
-        messageElement.textContent = error.message || 'Error updating name!';
-    }
-}
-
-async function countDemotable() {
-    const messageElement = document.getElementById('countResultMsg');
-
-    try {
-        const responseData = await fetchJson('/count-demotable', {
-            method: 'GET'
-        });
-
-        if (responseData.success) {
-            messageElement.textContent = `The number of tuples in demotable: ${responseData.count}`;
-        } else {
-            messageElement.textContent = 'Error counting demotable rows.';
-        }
-    } catch (error) {
-        messageElement.textContent = error.message || 'Error counting demotable rows.';
-    }
-}
-
-function fetchTableData() {
-    fetchAndDisplayUsers();
-}
-
 window.onload = function() {
     checkDbConnection();
     loadProjects();
-    fetchTableData();
     clearContentTable();
     clearContentWorkspace();
     clearTaskFilters();
@@ -1705,8 +1577,4 @@ window.onload = function() {
     document.getElementById('run-most-content-project-report').addEventListener('click', runMostContentProjectReport);
     document.getElementById('run-tasks-per-creator-report').addEventListener('click', runTasksPerCreatorReport);
     document.getElementById('run-creators-min-tasks-report').addEventListener('click', runCreatorsWithMinTasksReport);
-    document.getElementById('resetDemotable').addEventListener('click', resetDemotable);
-    document.getElementById('insertDemotable').addEventListener('submit', insertDemotable);
-    document.getElementById('updataNameDemotable').addEventListener('submit', updateNameDemotable);
-    document.getElementById('countDemotable').addEventListener('click', countDemotable);
 };

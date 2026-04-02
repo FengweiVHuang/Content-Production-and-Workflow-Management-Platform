@@ -29,7 +29,6 @@
             <a href="#task-section">3. Tasks</a>
             <a href="#workspace-section">4. Workspace</a>
             <a href="#report-section">5. Reports</a>
-            <a href="#legacy-section">Legacy</a>
         </nav>
 
         <section class="workflow-status" aria-live="polite">
@@ -620,93 +619,6 @@
 
                 <div id="report-feedback" class="feedback" hidden></div>
             </section>
-
-            <details class="app-panel legacy-panel" id="legacy-section">
-                <summary>
-                    <span>
-                        <strong>Legacy DemoTable Utilities</strong>
-                        <small>Kept for starter scaffold compatibility</small>
-                    </span>
-                </summary>
-
-                <div class="legacy-grid">
-                    <section class="subpanel">
-                        <div class="subpanel-heading">
-                            <div>
-                                <h3>DemoTable Rows</h3>
-                                <p>Displays the current rows in the starter table.</p>
-                            </div>
-                        </div>
-                        <div class="table-shell compact">
-                            <table id="demotable">
-                                <thead>
-                                    <tr>
-                                        <th>ID</th>
-                                        <th>Name</th>
-                                    </tr>
-                                </thead>
-                                <tbody></tbody>
-                            </table>
-                        </div>
-                    </section>
-
-                    <section class="subpanel">
-                        <div class="subpanel-heading">
-                            <div>
-                                <h3>Reset DemoTable</h3>
-                                <p>Use reset if this starter table needs to be recreated.</p>
-                            </div>
-                        </div>
-                        <button id="resetDemotable" type="button">Reset DemoTable</button>
-                        <div id="resetResultMsg" class="mini-message"></div>
-                    </section>
-
-                    <section class="subpanel">
-                        <div class="subpanel-heading">
-                            <div>
-                                <h3>Insert Demo Row</h3>
-                                <p>Add a single row into the starter table.</p>
-                            </div>
-                        </div>
-                        <form id="insertDemotable" class="stack-form">
-                            <label for="insertId">ID</label>
-                            <input type="number" id="insertId" placeholder="Enter ID" required>
-                            <label for="insertName">Name</label>
-                            <input type="text" id="insertName" placeholder="Enter Name" maxlength="20">
-                            <button type="submit">Insert Row</button>
-                        </form>
-                        <div id="insertResultMsg" class="mini-message"></div>
-                    </section>
-
-                    <section class="subpanel">
-                        <div class="subpanel-heading">
-                            <div>
-                                <h3>Update Demo Row</h3>
-                                <p>Updates remain case sensitive for the starter table.</p>
-                            </div>
-                        </div>
-                        <form id="updataNameDemotable" class="stack-form">
-                            <label for="updateOldName">Old Name</label>
-                            <input type="text" id="updateOldName" placeholder="Enter Old Name" required>
-                            <label for="updateNewName">New Name</label>
-                            <input type="text" id="updateNewName" placeholder="Enter New Name" maxlength="20">
-                            <button type="submit">Update Name</button>
-                        </form>
-                        <div id="updateNameResultMsg" class="mini-message"></div>
-                    </section>
-
-                    <section class="subpanel">
-                        <div class="subpanel-heading">
-                            <div>
-                                <h3>Count DemoTable Rows</h3>
-                                <p>Runs the starter aggregate query against the demo table.</p>
-                            </div>
-                        </div>
-                        <button id="countDemotable" type="button">Count Rows</button>
-                        <div id="countResultMsg" class="mini-message"></div>
-                    </section>
-                </div>
-            </details>
         </main>
     </div>
 
