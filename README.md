@@ -49,6 +49,12 @@ npm install
 npm start
 ```
 
+Run the required-query smoke check (server must already be running):
+
+```bash
+npm run smoke:required
+```
+
 Equivalent direct command:
 
 ```bash
@@ -60,3 +66,10 @@ For UBC remote deployment/tunneling, use:
 - `./remote-start.sh`
 - `./scripts/mac/db-tunnel.sh` and `./scripts/mac/server-tunnel.sh`
 - Windows equivalents under `scripts/win/`
+
+## Current Scope (Minimal Reliability-First)
+
+- End-to-end support for all 10 required query categories: insert, update, delete (cascade), selection, projection, join, group-by, having, nested aggregation, and division.
+- Additional minimal core create/delete support for `Project`, `Content`, and `Task`.
+- Stable API envelope: `{ success, data, error?, message? }`.
+- Legacy `DEMOTABLE` utilities are still present under the **Legacy** section and are kept temporarily for migration compatibility.

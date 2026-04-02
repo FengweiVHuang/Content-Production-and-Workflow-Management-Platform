@@ -328,6 +328,61 @@ async function fetchProjectsFromDb() {
     });
 }
 
+async function fetchProjectById(projectId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT project_id, title, description, start_date, status
+            FROM Project
+            WHERE project_id = :projectId
+            `,
+            { projectId },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        if (!result.rows || result.rows.length === 0) {
+            return null;
+        }
+
+        const project = result.rows[0];
+        return {
+            project_id: project.PROJECT_ID,
+            title: project.TITLE,
+            description: project.DESCRIPTION,
+            start_date: formatOracleDate(project.START_DATE),
+            status: project.STATUS
+        };
+    });
+}
+
+async function fetchContentById(contentId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            SELECT content_id, project_id, title, content_type, planned_publish_date, current_state
+            FROM Content
+            WHERE content_id = :contentId
+            `,
+            { contentId },
+            { outFormat: oracledb.OUT_FORMAT_OBJECT }
+        );
+
+        if (!result.rows || result.rows.length === 0) {
+            return null;
+        }
+
+        const content = result.rows[0];
+        return {
+            content_id: content.CONTENT_ID,
+            project_id: content.PROJECT_ID,
+            title: content.TITLE,
+            content_type: content.CONTENT_TYPE,
+            planned_publish_date: formatOracleDate(content.PLANNED_PUBLISH_DATE),
+            current_state: content.CURRENT_STATE
+        };
+    });
+}
+
 async function fetchContentsByProjectId(projectId) {
     return await withOracleDB(async (connection) => {
         const result = await connection.execute(
@@ -433,7 +488,7 @@ async function fetchRevisionsByContentId(contentId) {
             SELECT r.rev_id,
                    r.created_at,
                    r.duration_sec,
-                   r.summary,
+                   DBMS_LOB.SUBSTR(r.summary, 4000, 1) AS summary,
                    r.export_path,
                    NVL(cc_agg.comment_count, 0) AS comment_count,
                    NVL(cc_agg.open_comment_count, 0) AS open_comment_count
@@ -473,7 +528,7 @@ async function fetchCommentsByContentId(contentId) {
             `
             SELECT cc.comment_id,
                    cc.rev_id,
-                   cc.body_text,
+                   DBMS_LOB.SUBSTR(cc.body_text, 4000, 1) AS body_text,
                    cc.created_at,
                    cc.severity,
                    sp.escalation_required,
@@ -750,6 +805,49 @@ async function createTask(payload) {
     });
 }
 
+async function createProject(payload) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            INSERT INTO Project (project_id, title, description, start_date, status)
+            VALUES (:projectId, :title, :description, TO_DATE(:startDate, 'YYYY-MM-DD'), :status)
+            `,
+            {
+                projectId: payload.project_id,
+                title: payload.title,
+                description: payload.description,
+                startDate: payload.start_date,
+                status: payload.status
+            },
+            { autoCommit: true }
+        );
+
+        return result.rowsAffected && result.rowsAffected > 0;
+    });
+}
+
+async function createContent(payload) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            INSERT INTO Content (content_id, project_id, title, content_type, planned_publish_date, current_state)
+            VALUES (:contentId, :projectId, :title, :contentType, TO_DATE(:plannedPublishDate, 'YYYY-MM-DD'), :currentState)
+            `,
+            {
+                contentId: payload.content_id,
+                projectId: payload.project_id,
+                title: payload.title,
+                contentType: payload.content_type,
+                plannedPublishDate: payload.planned_publish_date,
+                currentState: payload.current_state
+            },
+            { autoCommit: true }
+        );
+
+        return result.rowsAffected && result.rowsAffected > 0;
+    });
+}
+
 async function updateTask(taskId, updatePayload) {
     const setClauses = [];
     const binds = { taskId };
@@ -806,6 +904,36 @@ async function deleteProjectById(projectId) {
             WHERE project_id = :projectId
             `,
             { projectId },
+            { autoCommit: true }
+        );
+
+        return result.rowsAffected && result.rowsAffected > 0;
+    });
+}
+
+async function deleteContentById(contentId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            DELETE FROM Content
+            WHERE content_id = :contentId
+            `,
+            { contentId },
+            { autoCommit: true }
+        );
+
+        return result.rowsAffected && result.rowsAffected > 0;
+    });
+}
+
+async function deleteTaskById(taskId) {
+    return await withOracleDB(async (connection) => {
+        const result = await connection.execute(
+            `
+            DELETE FROM Task
+            WHERE task_id = :taskId
+            `,
+            { taskId },
             { autoCommit: true }
         );
 
@@ -996,6 +1124,8 @@ module.exports = {
     creatorExistsById,
     taskStatusExists,
     taskExistsById,
+    fetchProjectById,
+    fetchContentById,
     fetchTaskById,
     taskNameExistsForContent,
     fetchProjectsFromDb,
@@ -1010,8 +1140,12 @@ module.exports = {
     fetchTasks,
     fetchJoinedTasks,
     createTask,
+    createProject,
+    createContent,
     updateTask,
     deleteProjectById,
+    deleteContentById,
+    deleteTaskById,
     fetchTasksPerCreator,
     fetchCreatorsWithMinTasks,
     fetchCreatorsWithFullRoleCoverage,

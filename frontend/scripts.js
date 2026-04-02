@@ -10,6 +10,12 @@ const columnLabels = {
 let currentProjectId = null;
 let currentContentId = null;
 let selectedProjectionColumns = [];
+let currentTaskViewMode = 'selection';
+
+const PROJECT_STATUS_OPTIONS = ['Planning', 'Active', 'Completed', 'Archived'];
+const CONTENT_TYPE_OPTIONS = ['Video', 'Image', 'Audio', 'Document'];
+const CONTENT_STATE_OPTIONS = ['Draft', 'Review', 'Scheduled', 'Published', 'Archived'];
+const TASK_STATUS_OPTIONS = ['Not Started', 'Drafting', 'Review', 'Scheduled', 'Completed'];
 
 function scrollToSection(sectionId) {
     const section = document.getElementById(sectionId);
@@ -53,7 +59,7 @@ function updateWorkflowStatus(stepMessage = '') {
     }
 
     if (!Number.isInteger(currentContentId)) {
-        stepLabel.textContent = `Project ${currentProjectId} is active. Open a content item to load the workspace.`;
+        stepLabel.textContent = `Project ${currentProjectId} is active. You can run task operations now or open a content item for workspace details.`;
         return;
     }
 
@@ -66,6 +72,36 @@ function extractData(payload) {
     }
 
     return payload;
+}
+
+function getTrimmedValue(elementId) {
+    const element = document.getElementById(elementId);
+
+    if (!element) {
+        return '';
+    }
+
+    return String(element.value || '').trim();
+}
+
+function getPositiveIntegerOrNull(elementId) {
+    const rawValue = getTrimmedValue(elementId);
+
+    if (!rawValue) {
+        return null;
+    }
+
+    const value = Number(rawValue);
+
+    if (!Number.isInteger(value) || value <= 0) {
+        return null;
+    }
+
+    return value;
+}
+
+function isAllowedOption(value, allowedOptions) {
+    return allowedOptions.includes(value);
 }
 
 async function fetchJson(url, options = {}) {
@@ -373,6 +409,54 @@ async function loadProjects() {
     }
 }
 
+async function createProject(event) {
+    event.preventDefault();
+    const projectId = getPositiveIntegerOrNull('create-project-id');
+    const title = getTrimmedValue('create-project-title');
+    const startDate = getTrimmedValue('create-project-start-date');
+    const status = getTrimmedValue('create-project-status');
+    const description = getTrimmedValue('create-project-description');
+
+    if (!projectId || !title || !startDate || !status) {
+        setFeedback('project-create-feedback', 'Project ID, title, start date, and status are required.', 'warning');
+        return;
+    }
+
+    if (!isAllowedOption(status, PROJECT_STATUS_OPTIONS)) {
+        setFeedback('project-create-feedback', 'Status must be one of: Planning, Active, Completed, Archived.', 'warning');
+        return;
+    }
+
+    setFeedback('project-create-feedback', `Creating project ${projectId}...`, 'info');
+
+    try {
+        const responsePayload = await fetchJson('/api/projects', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                project_id: projectId,
+                title,
+                start_date: startDate,
+                status,
+                description: description || null
+            })
+        });
+
+        document.getElementById('create-project-form').reset();
+        await loadProjects();
+        setFeedback(
+            'project-create-feedback',
+            responsePayload.message || `Project ${projectId} was created.`,
+            'success'
+        );
+        setFeedback('project-feedback', `Project ${projectId} is now available in the browser.`, 'success');
+    } catch (error) {
+        setFeedback('project-create-feedback', error.message || 'Unable to create project.', 'error');
+    }
+}
+
 function highlightSelectedContentRow() {
     document.querySelectorAll('#contents-table tbody tr[data-content-id]').forEach((row) => {
         const isSelected = Number(row.dataset.contentId) === currentContentId;
@@ -434,7 +518,14 @@ function renderContentTable(columns, rows, includeDetailAction) {
             detailButton.dataset.contentId = rowData.content_id;
             detailButton.textContent = 'Open Workspace';
 
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'ghost-button delete-content-button';
+            deleteButton.dataset.contentId = rowData.content_id;
+            deleteButton.textContent = 'Delete Content';
+
             actionCell.appendChild(detailButton);
+            actionCell.appendChild(deleteButton);
             row.appendChild(actionCell);
         }
 
@@ -459,6 +550,10 @@ function updateProjectionOrderDisplay() {
 function clearContentTable() {
     currentProjectId = null;
     currentContentId = null;
+    const contentProjectInput = document.getElementById('create-content-project-id');
+    if (contentProjectInput) {
+        contentProjectInput.value = '';
+    }
     renderContentTable(
         ['content_id', 'title', 'content_type', 'planned_publish_date', 'current_state'],
         [],
@@ -567,9 +662,192 @@ function clearMostContentProjectReport() {
     );
 }
 
+function renderTasksPerCreatorReport(rows) {
+    const tbody = document.querySelector('#tasks-per-creator-table tbody');
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+        renderEmptyRow(tbody, 3, 'No creator task counts were returned.');
+        return;
+    }
+
+    tbody.innerHTML = '';
+
+    rows.forEach((rowData) => {
+        const row = document.createElement('tr');
+        appendTextCell(row, rowData.creator_id);
+        appendTextCell(row, rowData.name);
+        appendTextCell(row, rowData.task_count);
+        tbody.appendChild(row);
+    });
+}
+
+function clearTasksPerCreatorReport() {
+    renderEmptyRow(
+        document.querySelector('#tasks-per-creator-table tbody'),
+        3,
+        'Run the report to see task counts per creator.'
+    );
+}
+
+function renderCreatorsWithMinTasksReport(rows) {
+    const tbody = document.querySelector('#creators-min-tasks-table tbody');
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+        renderEmptyRow(tbody, 3, 'No creators matched the threshold.');
+        return;
+    }
+
+    tbody.innerHTML = '';
+
+    rows.forEach((rowData) => {
+        const row = document.createElement('tr');
+        appendTextCell(row, rowData.creator_id);
+        appendTextCell(row, rowData.name);
+        appendTextCell(row, rowData.task_count);
+        tbody.appendChild(row);
+    });
+}
+
+function clearCreatorsWithMinTasksReport() {
+    renderEmptyRow(
+        document.querySelector('#creators-min-tasks-table tbody'),
+        3,
+        'Set a minimum count and run the report.'
+    );
+}
+
+function renderTaskTable(tasks, isJoinedView) {
+    const tableHead = document.querySelector('#tasks-table thead');
+    const tableBody = document.querySelector('#tasks-table tbody');
+    const headerRow = document.createElement('tr');
+    const columns = isJoinedView
+        ? [
+            ['task_id', 'Task ID'],
+            ['task_name', 'Task Name'],
+            ['priority', 'Priority'],
+            ['due_date', 'Due Date'],
+            ['task_status', 'Task Status'],
+            ['status_rank', 'Status Rank'],
+            ['content_id', 'Content ID'],
+            ['content_title', 'Content Title'],
+            ['content_type', 'Content Type'],
+            ['project_id', 'Project ID'],
+            ['project_title', 'Project Title'],
+            ['creator_id', 'Creator ID'],
+            ['creator_name', 'Creator Name'],
+            ['creator_email', 'Creator Email']
+        ]
+        : [
+            ['task_id', 'Task ID'],
+            ['content_id', 'Content ID'],
+            ['creator_id', 'Creator ID'],
+            ['task_name', 'Task Name'],
+            ['priority', 'Priority'],
+            ['due_date', 'Due Date'],
+            ['task_status', 'Task Status'],
+            ['status_rank', 'Status Rank']
+        ];
+
+    columns.forEach(([, label]) => {
+        const headerCell = document.createElement('th');
+        headerCell.textContent = label;
+        headerRow.appendChild(headerCell);
+    });
+
+    const actionHeader = document.createElement('th');
+    actionHeader.textContent = 'Actions';
+    headerRow.appendChild(actionHeader);
+
+    tableHead.innerHTML = '';
+    tableHead.appendChild(headerRow);
+
+    if (!Array.isArray(tasks) || tasks.length === 0) {
+        renderEmptyRow(tableBody, columns.length + 1, 'No tasks matched the current filters.');
+        return;
+    }
+
+    tableBody.innerHTML = '';
+
+    tasks.forEach((task) => {
+        const row = document.createElement('tr');
+
+        columns.forEach(([key]) => {
+            appendTextCell(row, task[key]);
+        });
+
+        const actionCell = document.createElement('td');
+        actionCell.className = 'table-actions';
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'ghost-button delete-task-button';
+        deleteButton.dataset.taskId = task.task_id;
+        deleteButton.textContent = 'Delete Task';
+
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
+        tableBody.appendChild(row);
+    });
+}
+
+function clearTaskTable() {
+    renderTaskTable([], false);
+}
+
+function collectTaskFilters() {
+    const params = new URLSearchParams();
+    const contentId = getTrimmedValue('task-filter-content-id');
+    const creatorId = getTrimmedValue('task-filter-creator-id');
+    const taskStatus = getTrimmedValue('task-filter-status');
+    const priority = getTrimmedValue('task-filter-priority');
+    const dueBefore = getTrimmedValue('task-filter-due-before');
+    const logic = getTrimmedValue('task-filter-logic') || 'and';
+
+    if (contentId) {
+        params.set('contentId', contentId);
+    }
+
+    if (creatorId) {
+        params.set('creatorId', creatorId);
+    }
+
+    if (taskStatus) {
+        params.set('taskStatus', taskStatus);
+    }
+
+    if (priority) {
+        params.set('priority', priority);
+    }
+
+    if (dueBefore) {
+        params.set('dueBefore', dueBefore);
+    }
+
+    params.set('logic', logic);
+
+    return params;
+}
+
+function clearTaskFilters() {
+    [
+        'task-filter-content-id',
+        'task-filter-creator-id',
+        'task-filter-status',
+        'task-filter-priority',
+        'task-filter-due-before'
+    ].forEach((id) => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.value = '';
+        }
+    });
+    document.getElementById('task-filter-logic').value = 'and';
+}
+
 async function loadContents(projectId) {
     currentProjectId = Number(projectId);
     currentContentId = null;
+    document.getElementById('create-content-project-id').value = String(projectId);
     setFeedback('content-feedback', `Loading content for project ${projectId}...`, 'info');
     setFeedback('projection-feedback', '', 'info');
     clearContentWorkspace();
@@ -605,6 +883,70 @@ async function loadContents(projectId) {
     }
 }
 
+async function createContent(event) {
+    event.preventDefault();
+    const contentId = getPositiveIntegerOrNull('create-content-id');
+    const projectId = getPositiveIntegerOrNull('create-content-project-id');
+    const title = getTrimmedValue('create-content-title');
+    const contentType = getTrimmedValue('create-content-type');
+    const currentState = getTrimmedValue('create-content-state');
+    const plannedPublishDate = getTrimmedValue('create-content-date');
+
+    if (!contentId || !projectId || !title || !contentType || !currentState) {
+        setFeedback(
+            'content-create-feedback',
+            'Content ID, project ID, title, type, and current state are required.',
+            'warning'
+        );
+        return;
+    }
+
+    if (!isAllowedOption(contentType, CONTENT_TYPE_OPTIONS)) {
+        setFeedback('content-create-feedback', 'Content Type must be one of: Video, Image, Audio, Document.', 'warning');
+        return;
+    }
+
+    if (!isAllowedOption(currentState, CONTENT_STATE_OPTIONS)) {
+        setFeedback('content-create-feedback', 'Current State must be one of: Draft, Review, Scheduled, Published, Archived.', 'warning');
+        return;
+    }
+
+    setFeedback('content-create-feedback', `Creating content ${contentId}...`, 'info');
+
+    try {
+        const responsePayload = await fetchJson('/api/content', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                content_id: contentId,
+                project_id: projectId,
+                title,
+                content_type: contentType,
+                current_state: currentState,
+                planned_publish_date: plannedPublishDate || null
+            })
+        });
+
+        document.getElementById('create-content-form').reset();
+        document.getElementById('create-content-project-id').value = String(projectId);
+        setFeedback(
+            'content-create-feedback',
+            responsePayload.message || `Content ${contentId} was created.`,
+            'success'
+        );
+
+        if (currentProjectId === projectId) {
+            await loadContents(projectId);
+        } else {
+            await loadProjects();
+        }
+    } catch (error) {
+        setFeedback('content-create-feedback', error.message || 'Unable to create content.', 'error');
+    }
+}
+
 async function deleteProject(projectId) {
     const confirmed = window.confirm(`Delete project ${projectId}? This also removes its related content.`);
 
@@ -636,6 +978,268 @@ async function deleteProject(projectId) {
         updateWorkflowStatus();
     } catch (error) {
         setFeedback('project-feedback', error.message || 'Unable to delete the project.', 'error');
+    }
+}
+
+async function deleteContent(contentId) {
+    const confirmed = window.confirm(`Delete content ${contentId}? Related task/revision/comment/publish rows may be removed by cascade.`);
+
+    if (!confirmed) {
+        return;
+    }
+
+    setFeedback('content-feedback', `Deleting content ${contentId}...`, 'warning');
+
+    try {
+        const responsePayload = await fetchJson(`/api/content/${contentId}`, {
+            method: 'DELETE'
+        });
+
+        if (currentContentId === Number(contentId)) {
+            clearContentWorkspace();
+        }
+
+        if (Number.isInteger(currentProjectId)) {
+            await loadContents(currentProjectId);
+        } else {
+            await loadProjects();
+        }
+
+        setFeedback(
+            'content-feedback',
+            responsePayload.message || `Content ${contentId} was deleted.`,
+            'success'
+        );
+    } catch (error) {
+        setFeedback('content-feedback', error.message || 'Unable to delete content.', 'error');
+    }
+}
+
+async function runTaskQuery(mode = 'selection') {
+    const isJoinedView = mode === 'joined';
+    const endpoint = isJoinedView ? '/api/tasks/joined' : '/api/tasks';
+    const params = collectTaskFilters();
+    const queryString = params.toString();
+    const target = queryString ? `${endpoint}?${queryString}` : endpoint;
+    const taskStatusFilter = getTrimmedValue('task-filter-status');
+
+    if (taskStatusFilter && !isAllowedOption(taskStatusFilter, TASK_STATUS_OPTIONS)) {
+        setFeedback('task-feedback', 'Task Status filter is invalid.', 'warning');
+        return;
+    }
+
+    currentTaskViewMode = isJoinedView ? 'joined' : 'selection';
+    document.getElementById('task-view-mode').textContent = `View mode: ${isJoinedView ? 'Joined' : 'Selection'}`;
+    setFeedback('task-feedback', `Loading ${isJoinedView ? 'joined' : 'selection'} tasks...`, 'info');
+
+    try {
+        const responsePayload = await fetchJson(target);
+        const tasks = extractData(responsePayload);
+        renderTaskTable(tasks, isJoinedView);
+        setFeedback(
+            'task-feedback',
+            tasks.length > 0 ? `Loaded ${tasks.length} task row(s).` : 'No tasks matched the current filters.',
+            tasks.length > 0 ? 'success' : 'info'
+        );
+        scrollToSection('task-section');
+    } catch (error) {
+        renderTaskTable([], isJoinedView);
+        setFeedback('task-feedback', error.message || 'Unable to load tasks.', 'error');
+    }
+}
+
+async function createTask(event) {
+    event.preventDefault();
+
+    const taskId = getPositiveIntegerOrNull('task-create-id');
+    const contentId = getPositiveIntegerOrNull('task-create-content-id');
+    const creatorId = getPositiveIntegerOrNull('task-create-creator-id');
+    const taskName = getTrimmedValue('task-create-name');
+    const priority = getPositiveIntegerOrNull('task-create-priority');
+    const taskStatus = getTrimmedValue('task-create-status');
+    const dueDate = getTrimmedValue('task-create-due-date');
+
+    if (!taskId || !contentId || !creatorId || !taskName || !priority || !taskStatus) {
+        setFeedback('task-feedback', 'Task ID, content ID, creator ID, task name, priority, and status are required.', 'warning');
+        return;
+    }
+
+    if (!isAllowedOption(taskStatus, TASK_STATUS_OPTIONS)) {
+        setFeedback('task-feedback', 'Task Status must be one of: Not Started, Drafting, Review, Scheduled, Completed.', 'warning');
+        return;
+    }
+
+    setFeedback('task-feedback', `Creating task ${taskId}...`, 'info');
+
+    try {
+        const responsePayload = await fetchJson('/api/tasks', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                task_id: taskId,
+                content_id: contentId,
+                creator_id: creatorId,
+                task_name: taskName,
+                priority,
+                task_status: taskStatus,
+                due_date: dueDate || null
+            })
+        });
+
+        document.getElementById('create-task-form').reset();
+        setFeedback('task-feedback', responsePayload.message || `Task ${taskId} was created.`, 'success');
+        await runTaskQuery(currentTaskViewMode);
+    } catch (error) {
+        setFeedback('task-feedback', error.message || 'Unable to create task.', 'error');
+    }
+}
+
+async function patchTask(event) {
+    event.preventDefault();
+
+    const taskId = getPositiveIntegerOrNull('task-patch-id');
+    if (!taskId) {
+        setFeedback('task-feedback', 'Task ID is required for patch requests.', 'warning');
+        return;
+    }
+
+    const payload = {};
+    const creatorId = getTrimmedValue('task-patch-creator-id');
+    const taskName = getTrimmedValue('task-patch-name');
+    const priority = getTrimmedValue('task-patch-priority');
+    const taskStatus = getTrimmedValue('task-patch-status');
+    const dueDate = getTrimmedValue('task-patch-due-date');
+
+    if (creatorId) {
+        const creatorNumeric = Number(creatorId);
+        if (!Number.isInteger(creatorNumeric) || creatorNumeric <= 0) {
+            setFeedback('task-feedback', 'Creator ID must be a positive whole number.', 'warning');
+            return;
+        }
+        payload.creator_id = creatorNumeric;
+    }
+
+    if (taskName) {
+        payload.task_name = taskName;
+    }
+
+    if (priority) {
+        const priorityNumeric = Number(priority);
+        if (!Number.isInteger(priorityNumeric) || priorityNumeric <= 0) {
+            setFeedback('task-feedback', 'Priority must be a positive whole number.', 'warning');
+            return;
+        }
+        payload.priority = priorityNumeric;
+    }
+
+    if (taskStatus) {
+        if (!isAllowedOption(taskStatus, TASK_STATUS_OPTIONS)) {
+            setFeedback('task-feedback', 'Task Status must be one of: Not Started, Drafting, Review, Scheduled, Completed.', 'warning');
+            return;
+        }
+        payload.task_status = taskStatus;
+    }
+
+    if (dueDate) {
+        payload.due_date = dueDate;
+    }
+
+    if (Object.keys(payload).length === 0) {
+        setFeedback('task-feedback', 'Provide at least one patch field before submitting.', 'warning');
+        return;
+    }
+
+    setFeedback('task-feedback', `Patching task ${taskId}...`, 'info');
+
+    try {
+        const responsePayload = await fetchJson(`/api/tasks/${taskId}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        document.getElementById('patch-task-form').reset();
+        setFeedback('task-feedback', responsePayload.message || `Task ${taskId} was updated.`, 'success');
+        await runTaskQuery(currentTaskViewMode);
+    } catch (error) {
+        setFeedback('task-feedback', error.message || 'Unable to patch task.', 'error');
+    }
+}
+
+async function deleteTask(taskId) {
+    if (!taskId) {
+        setFeedback('task-feedback', 'Provide a task ID to delete.', 'warning');
+        return;
+    }
+
+    const confirmed = window.confirm(`Delete task ${taskId}?`);
+    if (!confirmed) {
+        return;
+    }
+
+    setFeedback('task-feedback', `Deleting task ${taskId}...`, 'warning');
+
+    try {
+        const responsePayload = await fetchJson(`/api/tasks/${taskId}`, {
+            method: 'DELETE'
+        });
+
+        document.getElementById('task-delete-id').value = '';
+        setFeedback('task-feedback', responsePayload.message || `Task ${taskId} was deleted.`, 'success');
+        await runTaskQuery(currentTaskViewMode);
+    } catch (error) {
+        setFeedback('task-feedback', error.message || 'Unable to delete task.', 'error');
+    }
+}
+
+async function runTasksPerCreatorReport() {
+    setFeedback('report-feedback', 'Running tasks-per-creator report...', 'info');
+
+    try {
+        const responsePayload = await fetchJson('/api/reports/tasks-per-creator');
+        const rows = extractData(responsePayload);
+        renderTasksPerCreatorReport(rows);
+        setFeedback(
+            'report-feedback',
+            rows.length > 0 ? `Loaded ${rows.length} creator row(s).` : 'No rows returned for tasks-per-creator.',
+            rows.length > 0 ? 'success' : 'info'
+        );
+        scrollToSection('report-section');
+    } catch (error) {
+        renderTasksPerCreatorReport([]);
+        setFeedback('report-feedback', error.message || 'Unable to run tasks-per-creator report.', 'error');
+    }
+}
+
+async function runCreatorsWithMinTasksReport() {
+    const minCount = getPositiveIntegerOrNull('creator-min-task-count');
+
+    if (!minCount) {
+        setFeedback('report-feedback', 'Min Count must be a positive whole number.', 'warning');
+        return;
+    }
+
+    setFeedback('report-feedback', `Running creators-with-min-tasks report for minCount=${minCount}...`, 'info');
+
+    try {
+        const responsePayload = await fetchJson(`/api/reports/creators-with-min-tasks?minCount=${minCount}`);
+        const rows = extractData(responsePayload);
+        renderCreatorsWithMinTasksReport(rows);
+        setFeedback(
+            'report-feedback',
+            rows.length > 0
+                ? `Loaded ${rows.length} creator row(s) with at least ${minCount} tasks.`
+                : `No creators currently have at least ${minCount} tasks.`,
+            rows.length > 0 ? 'success' : 'info'
+        );
+        scrollToSection('report-section');
+    } catch (error) {
+        renderCreatorsWithMinTasksReport([]);
+        setFeedback('report-feedback', error.message || 'Unable to run creators-with-min-tasks report.', 'error');
     }
 }
 
@@ -1019,12 +1623,19 @@ window.onload = function() {
     fetchTableData();
     clearContentTable();
     clearContentWorkspace();
+    clearTaskFilters();
+    clearTaskTable();
     clearFullRoleCoverageReport();
     clearMostContentProjectReport();
+    clearTasksPerCreatorReport();
+    clearCreatorsWithMinTasksReport();
     updateProjectionOrderDisplay();
     updateWorkflowStatus('Start by loading projects, then open one to continue.');
+    runTaskQuery('selection');
 
     document.getElementById('load-projects').addEventListener('click', loadProjects);
+    document.getElementById('create-project-form').addEventListener('submit', createProject);
+    document.getElementById('create-content-form').addEventListener('submit', createContent);
     document.getElementById('projects-table').addEventListener('click', (event) => {
         if (event.target.classList.contains('view-contents-button')) {
             const { projectId } = event.target.dataset;
@@ -1040,12 +1651,16 @@ window.onload = function() {
     });
 
     document.getElementById('contents-table').addEventListener('click', (event) => {
-        if (!event.target.classList.contains('view-detail-button')) {
+        if (event.target.classList.contains('view-detail-button')) {
+            const { contentId } = event.target.dataset;
+            loadContentWorkspace(contentId);
             return;
         }
 
-        const { contentId } = event.target.dataset;
-        loadContentWorkspace(contentId);
+        if (event.target.classList.contains('delete-content-button')) {
+            const { contentId } = event.target.dataset;
+            deleteContent(contentId);
+        }
     });
 
     document.querySelectorAll('.projection-column').forEach((checkbox) => {
@@ -1064,8 +1679,32 @@ window.onload = function() {
 
     document.getElementById('apply-content-projection').addEventListener('click', applyContentProjection);
     document.getElementById('reset-content-view').addEventListener('click', restoreDefaultContentView);
+    document.getElementById('create-task-form').addEventListener('submit', createTask);
+    document.getElementById('patch-task-form').addEventListener('submit', patchTask);
+    document.getElementById('run-task-selection').addEventListener('click', () => runTaskQuery('selection'));
+    document.getElementById('run-task-joined').addEventListener('click', () => runTaskQuery('joined'));
+    document.getElementById('refresh-task-list').addEventListener('click', () => runTaskQuery(currentTaskViewMode));
+    document.getElementById('clear-task-filters').addEventListener('click', () => {
+        clearTaskFilters();
+        runTaskQuery(currentTaskViewMode);
+    });
+    document.getElementById('delete-task-button').addEventListener('click', () => {
+        const taskId = getTrimmedValue('task-delete-id');
+        deleteTask(taskId);
+    });
+    document.getElementById('tasks-table').addEventListener('click', (event) => {
+        if (!event.target.classList.contains('delete-task-button')) {
+            return;
+        }
+
+        const { taskId } = event.target.dataset;
+        deleteTask(taskId);
+    });
+
     document.getElementById('run-full-role-coverage-report').addEventListener('click', runFullRoleCoverageReport);
     document.getElementById('run-most-content-project-report').addEventListener('click', runMostContentProjectReport);
+    document.getElementById('run-tasks-per-creator-report').addEventListener('click', runTasksPerCreatorReport);
+    document.getElementById('run-creators-min-tasks-report').addEventListener('click', runCreatorsWithMinTasksReport);
     document.getElementById('resetDemotable').addEventListener('click', resetDemotable);
     document.getElementById('insertDemotable').addEventListener('submit', insertDemotable);
     document.getElementById('updataNameDemotable').addEventListener('submit', updateNameDemotable);

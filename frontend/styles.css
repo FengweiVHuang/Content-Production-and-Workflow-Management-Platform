@@ -239,6 +239,50 @@ p {
     margin-bottom: 10px;
 }
 
+.action-card {
+    border: 1px solid #d7dfdd;
+    border-radius: 14px;
+    background: #fdfefd;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.action-card h3 {
+    margin-bottom: 8px;
+}
+
+.compact-form-grid {
+    display: grid;
+    grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+    gap: 7px 10px;
+    align-items: center;
+}
+
+.compact-form-grid button {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+.compact-form-grid label {
+    font-size: 0.83rem;
+    color: #355451;
+    font-weight: 700;
+}
+
+.task-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.task-query-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
 button {
     border: 1px solid var(--accent-strong);
     background: linear-gradient(180deg, #13857c 0%, var(--accent) 100%);
@@ -482,6 +526,11 @@ textarea {
     padding: 8px 10px;
 }
 
+textarea {
+    width: 100%;
+    resize: vertical;
+}
+
 select {
     min-width: 220px;
 }
@@ -608,7 +657,9 @@ select {
     .workspace-grid,
     .report-grid,
     .legacy-grid,
-    .workspace-overview {
+    .workspace-overview,
+    .task-grid,
+    .task-query-grid {
         grid-template-columns: 1fr;
     }
 
@@ -653,6 +704,10 @@ select {
     }
 
     .projection-list {
+        grid-template-columns: 1fr;
+    }
+
+    .compact-form-grid {
         grid-template-columns: 1fr;
     }
 

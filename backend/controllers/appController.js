@@ -30,6 +30,16 @@ function parsePositiveInteger(rawValue) {
     return parsedValue;
 }
 
+function parseRequiredText(rawValue, fieldName) {
+    const textValue = typeof rawValue === 'string' ? rawValue.trim() : '';
+
+    if (!textValue) {
+        return { error: `${fieldName} must be a non-empty string.` };
+    }
+
+    return { value: textValue };
+}
+
 function isValidIsoDate(rawValue) {
     if (typeof rawValue !== 'string') {
         return false;
@@ -41,6 +51,96 @@ function isValidIsoDate(rawValue) {
 
     const parsedDate = new Date(`${rawValue}T00:00:00Z`);
     return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === rawValue;
+}
+
+function normalizeProjectPayload(rawPayload) {
+    const payload = rawPayload && typeof rawPayload === 'object' ? rawPayload : {};
+
+    const projectId = parsePositiveInteger(payload.project_id);
+    if (!projectId) {
+        return { error: 'project_id must be a positive whole number.' };
+    }
+
+    const title = parseRequiredText(payload.title, 'title');
+    if (title.error) {
+        return { error: title.error };
+    }
+
+    const status = parseRequiredText(payload.status, 'status');
+    if (status.error) {
+        return { error: status.error };
+    }
+
+    const startDate = String(payload.start_date || '').trim();
+    if (!isValidIsoDate(startDate)) {
+        return { error: 'start_date must follow YYYY-MM-DD format.' };
+    }
+
+    let description = null;
+    if (payload.description !== undefined && payload.description !== null) {
+        description = String(payload.description).trim();
+        if (!description) {
+            description = null;
+        }
+    }
+
+    return {
+        payload: {
+            project_id: projectId,
+            title: title.value,
+            description,
+            start_date: startDate,
+            status: status.value
+        }
+    };
+}
+
+function normalizeContentPayload(rawPayload) {
+    const payload = rawPayload && typeof rawPayload === 'object' ? rawPayload : {};
+
+    const contentId = parsePositiveInteger(payload.content_id);
+    if (!contentId) {
+        return { error: 'content_id must be a positive whole number.' };
+    }
+
+    const projectId = parsePositiveInteger(payload.project_id);
+    if (!projectId) {
+        return { error: 'project_id must be a positive whole number.' };
+    }
+
+    const title = parseRequiredText(payload.title, 'title');
+    if (title.error) {
+        return { error: title.error };
+    }
+
+    const contentType = parseRequiredText(payload.content_type, 'content_type');
+    if (contentType.error) {
+        return { error: contentType.error };
+    }
+
+    const currentState = parseRequiredText(payload.current_state, 'current_state');
+    if (currentState.error) {
+        return { error: currentState.error };
+    }
+
+    let plannedPublishDate = null;
+    if (payload.planned_publish_date !== undefined && payload.planned_publish_date !== null && payload.planned_publish_date !== '') {
+        plannedPublishDate = String(payload.planned_publish_date).trim();
+        if (!isValidIsoDate(plannedPublishDate)) {
+            return { error: 'planned_publish_date must follow YYYY-MM-DD format.' };
+        }
+    }
+
+    return {
+        payload: {
+            content_id: contentId,
+            project_id: projectId,
+            title: title.value,
+            content_type: contentType.value,
+            planned_publish_date: plannedPublishDate,
+            current_state: currentState.value
+        }
+    };
 }
 
 function normalizeTaskFilters(query) {
@@ -272,6 +372,36 @@ router.get('/api/projects', async (req, res) => {
     }
 });
 
+router.post('/api/projects', async (req, res) => {
+    const { payload, error } = normalizeProjectPayload(req.body);
+
+    if (error) {
+        sendError(res, 400, error);
+        return;
+    }
+
+    try {
+        const existingProject = await appService.projectExistsById(payload.project_id);
+
+        if (existingProject) {
+            sendError(res, 409, `Project ${payload.project_id} already exists.`);
+            return;
+        }
+
+        const created = await appService.createProject(payload);
+
+        if (!created) {
+            sendError(res, 500, 'Project could not be created right now.');
+            return;
+        }
+
+        const project = await appService.fetchProjectById(payload.project_id);
+        sendSuccess(res, project, `Project ${payload.project_id} was created.`);
+    } catch (err) {
+        sendTranslatedOracleError(res, err, 500, 'Unable to create project right now.');
+    }
+});
+
 router.get('/api/projects/:projectId/content', async (req, res) => {
     const projectId = parsePositiveInteger(req.params.projectId);
 
@@ -415,6 +545,44 @@ router.get('/api/content/:contentId/publish-records', async (req, res) => {
         sendSuccess(res, publishRecords);
     } catch (err) {
         sendError(res, 500, `Unable to load publishing history for content ${contentId}.`);
+    }
+});
+
+router.post('/api/content', async (req, res) => {
+    const { payload, error } = normalizeContentPayload(req.body);
+
+    if (error) {
+        sendError(res, 400, error);
+        return;
+    }
+
+    try {
+        const [projectExists, contentExists] = await Promise.all([
+            appService.projectExistsById(payload.project_id),
+            appService.contentExistsById(payload.content_id)
+        ]);
+
+        if (!projectExists) {
+            sendError(res, 404, `Project ${payload.project_id} was not found.`);
+            return;
+        }
+
+        if (contentExists) {
+            sendError(res, 409, `Content ${payload.content_id} already exists.`);
+            return;
+        }
+
+        const created = await appService.createContent(payload);
+
+        if (!created) {
+            sendError(res, 500, 'Content could not be created right now.');
+            return;
+        }
+
+        const content = await appService.fetchContentById(payload.content_id);
+        sendSuccess(res, content, `Content ${payload.content_id} was created.`);
+    } catch (err) {
+        sendTranslatedOracleError(res, err, 500, 'Unable to create content right now.');
     }
 });
 
@@ -612,6 +780,54 @@ router.delete('/api/projects/:projectId', async (req, res) => {
         sendSuccess(res, null, `Project ${projectId} was deleted.`);
     } catch (err) {
         sendTranslatedOracleError(res, err, 500, `Unable to delete project ${projectId} right now.`);
+    }
+});
+
+router.delete('/api/content/:contentId', async (req, res) => {
+    const contentId = parsePositiveInteger(req.params.contentId);
+
+    if (!contentId) {
+        sendError(res, 400, 'Content ID must be a positive whole number.');
+        return;
+    }
+
+    try {
+        const deleted = await appService.deleteContentById(contentId);
+
+        if (!deleted) {
+            sendError(res, 404, `Content ${contentId} was not found or has already been deleted.`);
+            return;
+        }
+
+        sendSuccess(
+            res,
+            null,
+            `Content ${contentId} was deleted. Related tasks, revisions, comments, and publish records were removed by cascade if present.`
+        );
+    } catch (err) {
+        sendTranslatedOracleError(res, err, 500, `Unable to delete content ${contentId} right now.`);
+    }
+});
+
+router.delete('/api/tasks/:taskId', async (req, res) => {
+    const taskId = parsePositiveInteger(req.params.taskId);
+
+    if (!taskId) {
+        sendError(res, 400, 'Task ID must be a positive whole number.');
+        return;
+    }
+
+    try {
+        const deleted = await appService.deleteTaskById(taskId);
+
+        if (!deleted) {
+            sendError(res, 404, `Task ${taskId} was not found or has already been deleted.`);
+            return;
+        }
+
+        sendSuccess(res, null, `Task ${taskId} was deleted.`);
+    } catch (err) {
+        sendTranslatedOracleError(res, err, 500, `Unable to delete task ${taskId} right now.`);
     }
 });
 

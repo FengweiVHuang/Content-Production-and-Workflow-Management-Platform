@@ -4,7 +4,8 @@
   "description": "The sample Node.js project for CPSC304.",
   "main": "backend/server.js",
   "scripts": {
-    "start": "node backend/server.js"
+    "start": "node backend/server.js",
+    "smoke:required": "bash scripts/smoke_required_queries.sh"
   },
   "keywords": [],
   "author": {
