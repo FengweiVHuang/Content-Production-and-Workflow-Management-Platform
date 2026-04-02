@@ -48,7 +48,7 @@ For UBC remote deployment/tunneling, use:
 - `./scripts/mac/db-tunnel.sh` and `./scripts/mac/server-tunnel.sh`
 - Windows equivalents under `scripts/win/`
 
-## Current Scope (Minimal Reliability-First)
+## Current Scope
 
 - End-to-end support for all 10 required query categories: insert, update, delete (cascade), selection, projection, join, group-by, having, nested aggregation, and division.
 - Additional minimal core create/delete support for `Project`, `Content`, and `Task`.
