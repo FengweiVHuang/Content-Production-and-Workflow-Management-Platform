@@ -151,6 +151,23 @@ function setDetailValue(elementId, value, fallback = 'Not available') {
     element.textContent = value ?? fallback;
 }
 
+function setDetailNode(elementId, node, fallback = 'Not available') {
+    const element = document.getElementById(elementId);
+
+    if (!element) {
+        return;
+    }
+
+    element.innerHTML = '';
+
+    if (node) {
+        element.appendChild(node);
+        return;
+    }
+
+    element.textContent = fallback;
+}
+
 function createBadge(label, tone = 'neutral') {
     const badge = document.createElement('span');
     badge.className = `badge badge-${tone}`;
@@ -166,6 +183,37 @@ function createLink(url, label = 'Open') {
     link.className = 'inline-link';
     link.textContent = label;
     return link;
+}
+
+function createCollapsibleText(value, maxLength = 120, fallback = '—') {
+    const normalizedValue = value === null || value === undefined ? '' : String(value).trim();
+
+    if (!normalizedValue) {
+        const fallbackNode = document.createElement('span');
+        fallbackNode.textContent = fallback;
+        return fallbackNode;
+    }
+
+    if (normalizedValue.length <= maxLength) {
+        const textNode = document.createElement('span');
+        textNode.textContent = normalizedValue;
+        return textNode;
+    }
+
+    const details = document.createElement('details');
+    details.className = 'collapsible-text';
+
+    const summary = document.createElement('summary');
+    summary.className = 'collapsible-summary';
+    summary.textContent = `${normalizedValue.slice(0, maxLength).trimEnd()}...`;
+
+    const fullText = document.createElement('div');
+    fullText.className = 'collapsible-full';
+    fullText.textContent = normalizedValue;
+
+    details.appendChild(summary);
+    details.appendChild(fullText);
+    return details;
 }
 
 function appendTextCell(row, text, className = '') {
@@ -195,6 +243,10 @@ function appendNodeCell(row, node, className = '') {
 
     row.appendChild(cell);
     return cell;
+}
+
+function appendCollapsibleCell(row, text, maxLength = 120, className = '') {
+    return appendNodeCell(row, createCollapsibleText(text, maxLength), className);
 }
 
 function renderEmptyRow(tbody, columnCount, message) {
@@ -1348,8 +1400,8 @@ function renderRevisionHistory(revisions) {
         appendNodeCell(row, createBadge(`Rev ${revision.rev_id}`, 'neutral'));
         appendTextCell(row, revision.created_at);
         appendTextCell(row, formatDuration(revision.duration_sec));
-        appendTextCell(row, revision.summary || 'No summary provided.');
-        appendTextCell(row, revision.export_path || 'No export path');
+        appendCollapsibleCell(row, revision.summary || 'No summary provided.', 96);
+        appendCollapsibleCell(row, revision.export_path || 'No export path', 70);
         appendTextCell(row, `${revision.comment_count} total / ${revision.open_comment_count} open`);
         tbody.appendChild(row);
     });
@@ -1373,7 +1425,7 @@ function renderComments(comments) {
         appendNodeCell(row, createBadge(`Severity ${comment.severity}`, getSeverityTone(comment.severity)));
         appendNodeCell(row, createBadge(comment.escalation_required ? 'Escalation Required' : 'Normal Review', comment.escalation_required ? 'warning' : 'success'));
         appendNodeCell(row, createBadge(comment.resolved_flag ? 'Resolved' : 'Open', comment.resolved_flag ? 'success' : 'danger'));
-        appendTextCell(row, comment.body_text);
+        appendCollapsibleCell(row, comment.body_text, 110);
         tbody.appendChild(row);
     });
 }
@@ -1395,7 +1447,7 @@ function renderAssets(assets) {
         appendTextCell(row, formatUsageWindow(asset.start_time, asset.end_time));
         appendTextCell(row, asset.upload_time);
         appendTextCell(row, `${asset.size_mb.toFixed(2)} MB`);
-        appendTextCell(row, asset.file_path);
+        appendCollapsibleCell(row, asset.file_path, 75);
         tbody.appendChild(row);
     });
 }
@@ -1433,12 +1485,16 @@ function populateWorkspace(content, revisions, comments, assets, publishRecords)
     setDetailValue('detail-content-type', content.content_type);
     setDetailValue('detail-planned-publish-date', content.planned_publish_date || 'Not scheduled');
     setDetailValue('detail-current-state', content.current_state);
-    setDetailValue('detail-project-description', content.project_description || 'No project description was provided.');
+    setDetailNode(
+        'detail-project-description',
+        createCollapsibleText(content.project_description || 'No project description was provided.', 140, 'No project description was provided.'),
+        'No project description was provided.'
+    );
     setDetailValue('detail-latest-revision-at', content.latest_revision_at || 'No revision yet');
     setDetailValue('detail-latest-publish-time', content.latest_publish_time || 'Not published yet');
     setDetailValue('detail-open-comments', `${content.unresolved_comment_count} open`);
     setDetailValue('detail-escalated-comments', `${content.escalated_open_comment_count} escalated`);
-    setDetailValue('detail-publish-note', derivePublishNote(content, publishRecords));
+    setDetailNode('detail-publish-note', createCollapsibleText(derivePublishNote(content, publishRecords), 130));
 
     setDetailValue('metric-revision-count', String(content.revision_count));
     setDetailValue('metric-comment-count', String(content.comment_count));

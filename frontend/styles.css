@@ -247,6 +247,71 @@ p {
     margin-bottom: 10px;
 }
 
+.collapsible-block {
+    border: 1px solid #d7dfdd;
+    border-radius: 14px;
+    background: #ffffff;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-sm);
+}
+
+.collapsible-block > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.collapsible-block > summary::-webkit-details-marker {
+    display: none;
+}
+
+.collapsible-block > summary span {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.collapsible-block > summary strong {
+    color: #18443f;
+    font-size: 0.95rem;
+}
+
+.collapsible-block > summary small {
+    color: #60706c;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.collapsible-block > summary::after {
+    content: 'Expand';
+    color: #0d5f58;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.collapsible-block[open] > summary::after {
+    content: 'Collapse';
+}
+
+.collapsible-block[open] > summary {
+    border-bottom: 1px solid #dce4e1;
+}
+
+.collapsible-block > .action-card,
+.collapsible-block > .projection-card,
+.collapsible-block > .task-grid,
+.collapsible-block > .subpanel {
+    margin: 0;
+    border: 0;
+    border-radius: 0 0 14px 14px;
+    box-shadow: none;
+}
+
 .action-card h3 {
     margin-bottom: 8px;
 }
@@ -604,6 +669,40 @@ select {
     text-decoration: underline;
     text-underline-offset: 2px;
     word-break: break-all;
+}
+
+.collapsible-text {
+    margin: 0;
+    max-width: 100%;
+}
+
+.collapsible-summary {
+    cursor: pointer;
+    color: #355451;
+    font-weight: 600;
+    word-break: break-word;
+    list-style: none;
+}
+
+.collapsible-summary::-webkit-details-marker {
+    display: none;
+}
+
+.collapsible-summary::after {
+    content: ' Show more';
+    color: #0d5f58;
+    font-weight: 700;
+}
+
+.collapsible-text[open] .collapsible-summary::after {
+    content: ' Show less';
+}
+
+.collapsible-full {
+    margin-top: 5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #33423f;
 }
 
 .empty-row td {

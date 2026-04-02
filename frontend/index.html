@@ -52,29 +52,36 @@
                     <button id="load-projects" type="button">Refresh Projects</button>
                     <div id="project-feedback" class="feedback" hidden></div>
                 </div>
-                <div class="action-card">
-                    <h3>Create Project</h3>
-                    <form id="create-project-form" class="compact-form-grid">
-                        <label for="create-project-id">Project ID</label>
-                        <input id="create-project-id" type="number" min="1" required>
-                        <label for="create-project-title">Title</label>
-                        <input id="create-project-title" type="text" maxlength="200" required>
-                        <label for="create-project-start-date">Start Date</label>
-                        <input id="create-project-start-date" type="date" required>
-                        <label for="create-project-status">Status</label>
-                        <select id="create-project-status" required>
-                            <option value="">Select status</option>
-                            <option value="Planning">Planning</option>
-                            <option value="Active">Active</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Archived">Archived</option>
-                        </select>
-                        <label for="create-project-description">Description (optional)</label>
-                        <textarea id="create-project-description" rows="2" maxlength="2000"></textarea>
-                        <button type="submit">Create Project</button>
-                    </form>
-                    <div id="project-create-feedback" class="feedback" hidden></div>
-                </div>
+                <details class="collapsible-block">
+                    <summary>
+                        <span>
+                            <strong>Create Project</strong>
+                            <small>Add a new project row</small>
+                        </span>
+                    </summary>
+                    <div class="action-card">
+                        <form id="create-project-form" class="compact-form-grid">
+                            <label for="create-project-id">Project ID</label>
+                            <input id="create-project-id" type="number" min="1" required>
+                            <label for="create-project-title">Title</label>
+                            <input id="create-project-title" type="text" maxlength="200" required>
+                            <label for="create-project-start-date">Start Date</label>
+                            <input id="create-project-start-date" type="date" required>
+                            <label for="create-project-status">Status</label>
+                            <select id="create-project-status" required>
+                                <option value="">Select status</option>
+                                <option value="Planning">Planning</option>
+                                <option value="Active">Active</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Archived">Archived</option>
+                            </select>
+                            <label for="create-project-description">Description (optional)</label>
+                            <textarea id="create-project-description" rows="2" maxlength="2000"></textarea>
+                            <button type="submit">Create Project</button>
+                        </form>
+                        <div id="project-create-feedback" class="feedback" hidden></div>
+                    </div>
+                </details>
                 <div class="table-shell">
                     <table id="projects-table">
                         <thead>
@@ -100,55 +107,70 @@
                     <p>Review content records, apply projection, and open one item in the workspace.</p>
                 </div>
 
-                <div id="content-projection-controls" class="projection-card">
-                    <p class="help-copy">Select projection columns in the exact order you want to display them.</p>
-                    <div class="projection-list">
-                        <label><input type="checkbox" class="projection-column" value="content_id"> Content ID</label>
-                        <label><input type="checkbox" class="projection-column" value="project_id"> Project ID</label>
-                        <label><input type="checkbox" class="projection-column" value="title"> Title</label>
-                        <label><input type="checkbox" class="projection-column" value="content_type"> Content Type</label>
-                        <label><input type="checkbox" class="projection-column" value="planned_publish_date"> Planned Publish Date</label>
-                        <label><input type="checkbox" class="projection-column" value="current_state"> Current State</label>
+                <details id="content-projection-controls" class="collapsible-block">
+                    <summary>
+                        <span>
+                            <strong>Projection Controls</strong>
+                            <small>Choose columns and order</small>
+                        </span>
+                    </summary>
+                    <div class="projection-card">
+                        <p class="help-copy">Select projection columns in the exact order you want to display them.</p>
+                        <div class="projection-list">
+                            <label><input type="checkbox" class="projection-column" value="content_id"> Content ID</label>
+                            <label><input type="checkbox" class="projection-column" value="project_id"> Project ID</label>
+                            <label><input type="checkbox" class="projection-column" value="title"> Title</label>
+                            <label><input type="checkbox" class="projection-column" value="content_type"> Content Type</label>
+                            <label><input type="checkbox" class="projection-column" value="planned_publish_date"> Planned Publish Date</label>
+                            <label><input type="checkbox" class="projection-column" value="current_state"> Current State</label>
+                        </div>
+                        <p id="projection-order-display" class="subtle-text">Selected order: none</p>
+                        <div class="toolbar">
+                            <button id="apply-content-projection" type="button">Apply Projection</button>
+                            <button id="reset-content-view" class="secondary-button" type="button">Restore Default View</button>
+                        </div>
+                        <div id="projection-feedback" class="feedback" hidden></div>
                     </div>
-                    <p id="projection-order-display" class="subtle-text">Selected order: none</p>
-                    <div class="toolbar">
-                        <button id="apply-content-projection" type="button">Apply Projection</button>
-                        <button id="reset-content-view" class="secondary-button" type="button">Restore Default View</button>
+                </details>
+                <details class="collapsible-block">
+                    <summary>
+                        <span>
+                            <strong>Create Content</strong>
+                            <small>Add content to a project</small>
+                        </span>
+                    </summary>
+                    <div class="action-card">
+                        <form id="create-content-form" class="compact-form-grid">
+                            <label for="create-content-id">Content ID</label>
+                            <input id="create-content-id" type="number" min="1" required>
+                            <label for="create-content-project-id">Project ID</label>
+                            <input id="create-content-project-id" type="number" min="1" required>
+                            <label for="create-content-title">Title</label>
+                            <input id="create-content-title" type="text" maxlength="200" required>
+                            <label for="create-content-type">Content Type</label>
+                            <select id="create-content-type" required>
+                                <option value="">Select content type</option>
+                                <option value="Video">Video</option>
+                                <option value="Image">Image</option>
+                                <option value="Audio">Audio</option>
+                                <option value="Document">Document</option>
+                            </select>
+                            <label for="create-content-state">Current State</label>
+                            <select id="create-content-state" required>
+                                <option value="">Select current state</option>
+                                <option value="Draft">Draft</option>
+                                <option value="Review">Review</option>
+                                <option value="Scheduled">Scheduled</option>
+                                <option value="Published">Published</option>
+                                <option value="Archived">Archived</option>
+                            </select>
+                            <label for="create-content-date">Planned Publish Date (optional)</label>
+                            <input id="create-content-date" type="date">
+                            <button type="submit">Create Content</button>
+                        </form>
+                        <div id="content-create-feedback" class="feedback" hidden></div>
                     </div>
-                    <div id="projection-feedback" class="feedback" hidden></div>
-                </div>
-                <div class="action-card">
-                    <h3>Create Content</h3>
-                    <form id="create-content-form" class="compact-form-grid">
-                        <label for="create-content-id">Content ID</label>
-                        <input id="create-content-id" type="number" min="1" required>
-                        <label for="create-content-project-id">Project ID</label>
-                        <input id="create-content-project-id" type="number" min="1" required>
-                        <label for="create-content-title">Title</label>
-                        <input id="create-content-title" type="text" maxlength="200" required>
-                        <label for="create-content-type">Content Type</label>
-                        <select id="create-content-type" required>
-                            <option value="">Select content type</option>
-                            <option value="Video">Video</option>
-                            <option value="Image">Image</option>
-                            <option value="Audio">Audio</option>
-                            <option value="Document">Document</option>
-                        </select>
-                        <label for="create-content-state">Current State</label>
-                        <select id="create-content-state" required>
-                            <option value="">Select current state</option>
-                            <option value="Draft">Draft</option>
-                            <option value="Review">Review</option>
-                            <option value="Scheduled">Scheduled</option>
-                            <option value="Published">Published</option>
-                            <option value="Archived">Archived</option>
-                        </select>
-                        <label for="create-content-date">Planned Publish Date (optional)</label>
-                        <input id="create-content-date" type="date">
-                        <button type="submit">Create Content</button>
-                    </form>
-                    <div id="content-create-feedback" class="feedback" hidden></div>
-                </div>
+                </details>
 
                 <div class="table-shell">
                     <table id="contents-table">
@@ -177,120 +199,136 @@
                     <p>Create, patch, delete, and query tasks from one compact panel.</p>
                 </div>
 
-                <div class="task-grid">
+                <details class="collapsible-block">
+                    <summary>
+                        <span>
+                            <strong>Task Mutations</strong>
+                            <small>Create, patch, or delete tasks</small>
+                        </span>
+                    </summary>
+                    <div class="task-grid">
+                        <section class="subpanel">
+                            <div class="subpanel-heading">
+                                <div>
+                                    <h3>Create Task</h3>
+                                    <p>Required fields only. Enforces FK and unique checks on submit.</p>
+                                </div>
+                            </div>
+                            <form id="create-task-form" class="compact-form-grid">
+                                <label for="task-create-id">Task ID</label>
+                                <input id="task-create-id" type="number" min="1" required>
+                                <label for="task-create-content-id">Content ID</label>
+                                <input id="task-create-content-id" type="number" min="1" required>
+                                <label for="task-create-creator-id">Creator ID</label>
+                                <input id="task-create-creator-id" type="number" min="1" required>
+                                <label for="task-create-name">Task Name</label>
+                                <input id="task-create-name" type="text" maxlength="200" required>
+                                <label for="task-create-priority">Priority</label>
+                                <input id="task-create-priority" type="number" min="1" required>
+                                <label for="task-create-status">Task Status</label>
+                                <select id="task-create-status" required>
+                                    <option value="">Select task status</option>
+                                    <option value="Not Started">Not Started</option>
+                                    <option value="Drafting">Drafting</option>
+                                    <option value="Review">Review</option>
+                                    <option value="Scheduled">Scheduled</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                                <label for="task-create-due-date">Due Date (optional)</label>
+                                <input id="task-create-due-date" type="date">
+                                <button type="submit">Create Task</button>
+                            </form>
+                        </section>
+
+                        <section class="subpanel">
+                            <div class="subpanel-heading">
+                                <div>
+                                    <h3>Patch Task</h3>
+                                    <p>Partial updates only. Leave fields blank to skip them.</p>
+                                </div>
+                            </div>
+                            <form id="patch-task-form" class="compact-form-grid">
+                                <label for="task-patch-id">Task ID</label>
+                                <input id="task-patch-id" type="number" min="1" required>
+                                <label for="task-patch-creator-id">Creator ID (optional)</label>
+                                <input id="task-patch-creator-id" type="number" min="1">
+                                <label for="task-patch-name">Task Name (optional)</label>
+                                <input id="task-patch-name" type="text" maxlength="200">
+                                <label for="task-patch-priority">Priority (optional)</label>
+                                <input id="task-patch-priority" type="number" min="1">
+                                <label for="task-patch-status">Task Status (optional)</label>
+                                <select id="task-patch-status">
+                                    <option value="">Do not change</option>
+                                    <option value="Not Started">Not Started</option>
+                                    <option value="Drafting">Drafting</option>
+                                    <option value="Review">Review</option>
+                                    <option value="Scheduled">Scheduled</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                                <label for="task-patch-due-date">Due Date (optional)</label>
+                                <input id="task-patch-due-date" type="date">
+                                <button type="submit">Patch Task</button>
+                            </form>
+                            <div class="control-row">
+                                <label for="task-delete-id">Delete Task ID</label>
+                                <input id="task-delete-id" type="number" min="1">
+                                <button id="delete-task-button" class="ghost-button" type="button">Delete Task</button>
+                            </div>
+                        </section>
+                    </div>
+                </details>
+
+                <details class="collapsible-block">
+                    <summary>
+                        <span>
+                            <strong>Task Query Controls</strong>
+                            <small>Filters and selection/join actions</small>
+                        </span>
+                    </summary>
                     <section class="subpanel">
                         <div class="subpanel-heading">
                             <div>
-                                <h3>Create Task</h3>
-                                <p>Required fields only. Enforces FK and unique checks on submit.</p>
+                                <h3>Task Query</h3>
+                                <p>Run selection and joined queries with shared filters and logic mode.</p>
                             </div>
                         </div>
-                        <form id="create-task-form" class="compact-form-grid">
-                            <label for="task-create-id">Task ID</label>
-                            <input id="task-create-id" type="number" min="1" required>
-                            <label for="task-create-content-id">Content ID</label>
-                            <input id="task-create-content-id" type="number" min="1" required>
-                            <label for="task-create-creator-id">Creator ID</label>
-                            <input id="task-create-creator-id" type="number" min="1" required>
-                            <label for="task-create-name">Task Name</label>
-                            <input id="task-create-name" type="text" maxlength="200" required>
-                            <label for="task-create-priority">Priority</label>
-                            <input id="task-create-priority" type="number" min="1" required>
-                            <label for="task-create-status">Task Status</label>
-                            <select id="task-create-status" required>
-                                <option value="">Select task status</option>
-                                <option value="Not Started">Not Started</option>
-                                <option value="Drafting">Drafting</option>
-                                <option value="Review">Review</option>
-                                <option value="Scheduled">Scheduled</option>
-                                <option value="Completed">Completed</option>
-                            </select>
-                            <label for="task-create-due-date">Due Date (optional)</label>
-                            <input id="task-create-due-date" type="date">
-                            <button type="submit">Create Task</button>
-                        </form>
-                    </section>
-
-                    <section class="subpanel">
-                        <div class="subpanel-heading">
-                            <div>
-                                <h3>Patch Task</h3>
-                                <p>Partial updates only. Leave fields blank to skip them.</p>
+                        <div class="task-query-grid">
+                            <div class="compact-form-grid">
+                                <label for="task-filter-content-id">Content ID</label>
+                                <input id="task-filter-content-id" type="number" min="1">
+                                <label for="task-filter-creator-id">Creator ID</label>
+                                <input id="task-filter-creator-id" type="number" min="1">
+                                <label for="task-filter-status">Task Status</label>
+                                <select id="task-filter-status">
+                                    <option value="">Any status</option>
+                                    <option value="Not Started">Not Started</option>
+                                    <option value="Drafting">Drafting</option>
+                                    <option value="Review">Review</option>
+                                    <option value="Scheduled">Scheduled</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                            </div>
+                            <div class="compact-form-grid">
+                                <label for="task-filter-priority">Priority</label>
+                                <input id="task-filter-priority" type="number" min="1">
+                                <label for="task-filter-due-before">Due Before</label>
+                                <input id="task-filter-due-before" type="date">
+                                <label for="task-filter-logic">Logic</label>
+                                <select id="task-filter-logic">
+                                    <option value="and">AND</option>
+                                    <option value="or">OR</option>
+                                </select>
                             </div>
                         </div>
-                        <form id="patch-task-form" class="compact-form-grid">
-                            <label for="task-patch-id">Task ID</label>
-                            <input id="task-patch-id" type="number" min="1" required>
-                            <label for="task-patch-creator-id">Creator ID (optional)</label>
-                            <input id="task-patch-creator-id" type="number" min="1">
-                            <label for="task-patch-name">Task Name (optional)</label>
-                            <input id="task-patch-name" type="text" maxlength="200">
-                            <label for="task-patch-priority">Priority (optional)</label>
-                            <input id="task-patch-priority" type="number" min="1">
-                            <label for="task-patch-status">Task Status (optional)</label>
-                            <select id="task-patch-status">
-                                <option value="">Do not change</option>
-                                <option value="Not Started">Not Started</option>
-                                <option value="Drafting">Drafting</option>
-                                <option value="Review">Review</option>
-                                <option value="Scheduled">Scheduled</option>
-                                <option value="Completed">Completed</option>
-                            </select>
-                            <label for="task-patch-due-date">Due Date (optional)</label>
-                            <input id="task-patch-due-date" type="date">
-                            <button type="submit">Patch Task</button>
-                        </form>
-                        <div class="control-row">
-                            <label for="task-delete-id">Delete Task ID</label>
-                            <input id="task-delete-id" type="number" min="1">
-                            <button id="delete-task-button" class="ghost-button" type="button">Delete Task</button>
+                        <div class="toolbar">
+                            <button id="run-task-selection" type="button">Run Selection</button>
+                            <button id="run-task-joined" class="secondary-button" type="button">Run Joined View</button>
+                            <button id="clear-task-filters" class="secondary-button" type="button">Clear Filters</button>
+                            <button id="refresh-task-list" class="secondary-button" type="button">Refresh Tasks</button>
                         </div>
+                        <p id="task-view-mode" class="subtle-text">View mode: Selection</p>
                     </section>
-                </div>
-
-                <section class="subpanel">
-                    <div class="subpanel-heading">
-                        <div>
-                            <h3>Task Query</h3>
-                            <p>Run selection and joined queries with shared filters and logic mode.</p>
-                        </div>
-                    </div>
-                    <div class="task-query-grid">
-                        <div class="compact-form-grid">
-                            <label for="task-filter-content-id">Content ID</label>
-                            <input id="task-filter-content-id" type="number" min="1">
-                            <label for="task-filter-creator-id">Creator ID</label>
-                            <input id="task-filter-creator-id" type="number" min="1">
-                            <label for="task-filter-status">Task Status</label>
-                            <select id="task-filter-status">
-                                <option value="">Any status</option>
-                                <option value="Not Started">Not Started</option>
-                                <option value="Drafting">Drafting</option>
-                                <option value="Review">Review</option>
-                                <option value="Scheduled">Scheduled</option>
-                                <option value="Completed">Completed</option>
-                            </select>
-                        </div>
-                        <div class="compact-form-grid">
-                            <label for="task-filter-priority">Priority</label>
-                            <input id="task-filter-priority" type="number" min="1">
-                            <label for="task-filter-due-before">Due Before</label>
-                            <input id="task-filter-due-before" type="date">
-                            <label for="task-filter-logic">Logic</label>
-                            <select id="task-filter-logic">
-                                <option value="and">AND</option>
-                                <option value="or">OR</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="toolbar">
-                        <button id="run-task-selection" type="button">Run Selection</button>
-                        <button id="run-task-joined" class="secondary-button" type="button">Run Joined View</button>
-                        <button id="clear-task-filters" class="secondary-button" type="button">Clear Filters</button>
-                        <button id="refresh-task-list" class="secondary-button" type="button">Refresh Tasks</button>
-                    </div>
-                    <p id="task-view-mode" class="subtle-text">View mode: Selection</p>
-                </section>
+                </details>
 
                 <div class="table-shell">
                     <table id="tasks-table">
