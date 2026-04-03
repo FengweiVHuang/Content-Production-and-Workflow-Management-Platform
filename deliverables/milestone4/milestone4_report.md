@@ -271,16 +271,86 @@ Each rubric item is mapped to one SQL query implementation in `backend/services/
 
 | # | Rubric Category | API Route | SQL Location | Route Location | SQL Statement Copy |
 |---|---|---|---|---|---|
-| 1 | Insert | `POST /api/tasks` | `createTask` at `backend/services/appService.js:785` | `backend/controllers/appController.js:645` | `INSERT INTO Task (task_id, content_id, creator_id, task_name, priority, due_date, task_status) VALUES (:taskId, :contentId, :creatorId, :taskName, :priority, TO_DATE(:dueDate, 'YYYY-MM-DD'), :taskStatus)` |
-| 2 | Update | `PATCH /api/tasks/:taskId` | `updateTask` at `backend/services/appService.js:851` | `backend/controllers/appController.js:696` | `UPDATE Task SET <runtime non-empty patch fields> WHERE task_id = :taskId` |
-| 3 | Delete (cascade) | `DELETE /api/projects/:projectId` | `deleteProjectById` at `backend/services/appService.js:899` | `backend/controllers/appController.js:764` | `DELETE FROM Project WHERE project_id = :projectId` |
-| 4 | Selection | `GET /api/tasks` | `fetchTasks` at `backend/services/appService.js:696` | `backend/controllers/appController.js:613` | `SELECT t.task_id, t.content_id, t.creator_id, t.task_name, t.priority, t.due_date, t.task_status, ts.status_rank FROM Task t JOIN TaskStatus ts ON ts.task_status = t.task_status WHERE <runtime filters> ORDER BY ts.status_rank, t.priority, t.due_date, t.task_id` |
-| 5 | Projection | `POST /api/query/content-projection` | `projectContentsByColumns` at `backend/services/appService.js:648` | `backend/controllers/appController.js:589` | `SELECT <validated selected columns> FROM Content WHERE project_id = :projectId ORDER BY content_id` |
-| 6 | Join | `GET /api/tasks/joined` | `fetchJoinedTasks` at `backend/services/appService.js:733` | `backend/controllers/appController.js:629` | `SELECT t.task_id, t.task_name, t.priority, t.due_date, t.task_status, ts.status_rank, c.content_id, c.title AS content_title, c.content_type, p.project_id, p.title AS project_title, cr.creator_id, cr.name AS creator_name, cr.email AS creator_email FROM Task t JOIN Content c ON c.content_id = t.content_id JOIN Project p ON p.project_id = c.project_id JOIN Creator cr ON cr.creator_id = t.creator_id JOIN TaskStatus ts ON ts.task_status = t.task_status WHERE <runtime filters> ORDER BY ts.status_rank, t.priority, t.due_date, t.task_id` |
+| 1 | Insert | `POST /api/tasks` | `createTask` at `backend/services/appService.js:785` | `backend/controllers/appController.js:645` | See Query 1 SQL below |
+| 2 | Update | `PATCH /api/tasks/:taskId` | `updateTask` at `backend/services/appService.js:851` | `backend/controllers/appController.js:696` | See Query 2 SQL below |
+| 3 | Delete (cascade) | `DELETE /api/projects/:projectId` | `deleteProjectById` at `backend/services/appService.js:899` | `backend/controllers/appController.js:764` | See Query 3 SQL below |
+| 4 | Selection | `GET /api/tasks` | `fetchTasks` at `backend/services/appService.js:696` | `backend/controllers/appController.js:613` | See Query 4 SQL below |
+| 5 | Projection | `POST /api/query/content-projection` | `projectContentsByColumns` at `backend/services/appService.js:648` | `backend/controllers/appController.js:589` | See Query 5 SQL below |
+| 6 | Join | `GET /api/tasks/joined` | `fetchJoinedTasks` at `backend/services/appService.js:733` | `backend/controllers/appController.js:629` | See Query 6 SQL below |
 | 7 | Aggregation (GROUP BY) | `GET /api/reports/tasks-per-creator` | `fetchTasksPerCreator` at `backend/services/appService.js:944` | `backend/controllers/appController.js:834` | See Section 5 |
 | 8 | Aggregation (GROUP BY + HAVING) | `GET /api/reports/creators-with-min-tasks` | `fetchCreatorsWithMinTasks` at `backend/services/appService.js:968` | `backend/controllers/appController.js:843` | See Section 5 |
 | 9 | Nested Aggregation | `GET /api/reports/projects/most-content` | `fetchProjectsWithMostContent` at `backend/services/appService.js:1024` | `backend/controllers/appController.js:882` | See Section 5 |
 | 10 | Division | `GET /api/reports/projects/:projectId/full-role-coverage` | `fetchCreatorsWithFullRoleCoverage` at `backend/services/appService.js:993` | `backend/controllers/appController.js:859` | See Section 5 |
+
+### 4.1 SQL Text for Queries 1-6
+
+#### Query 1: Insert
+```sql
+INSERT INTO Task (task_id, content_id, creator_id, task_name, priority, due_date, task_status)
+VALUES (:taskId, :contentId, :creatorId, :taskName, :priority, TO_DATE(:dueDate, 'YYYY-MM-DD'), :taskStatus)
+```
+
+#### Query 2: Update
+```sql
+UPDATE Task
+SET <runtime non-empty patch fields>
+WHERE task_id = :taskId
+```
+
+#### Query 3: Delete (cascade)
+```sql
+DELETE FROM Project
+WHERE project_id = :projectId
+```
+
+#### Query 4: Selection
+```sql
+SELECT t.task_id,
+       t.content_id,
+       t.creator_id,
+       t.task_name,
+       t.priority,
+       t.due_date,
+       t.task_status,
+       ts.status_rank
+FROM Task t
+JOIN TaskStatus ts ON ts.task_status = t.task_status
+WHERE <runtime filters>
+ORDER BY ts.status_rank, t.priority, t.due_date, t.task_id
+```
+
+#### Query 5: Projection
+```sql
+SELECT <validated selected columns>
+FROM Content
+WHERE project_id = :projectId
+ORDER BY content_id
+```
+
+#### Query 6: Join
+```sql
+SELECT t.task_id,
+       t.task_name,
+       t.priority,
+       t.due_date,
+       t.task_status,
+       ts.status_rank,
+       c.content_id,
+       c.title AS content_title,
+       c.content_type,
+       p.project_id,
+       p.title AS project_title,
+       cr.creator_id,
+       cr.name AS creator_name,
+       cr.email AS creator_email
+FROM Task t
+JOIN Content c ON c.content_id = t.content_id
+JOIN Project p ON p.project_id = c.project_id
+JOIN Creator cr ON cr.creator_id = t.creator_id
+JOIN TaskStatus ts ON ts.task_status = t.task_status
+WHERE <runtime filters>
+ORDER BY ts.status_rank, t.priority, t.due_date, t.task_id
+```
 
 ## 5. SQL Text + Brief Explanation for Queries 7-10
 
